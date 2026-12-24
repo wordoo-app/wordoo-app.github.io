@@ -23,8 +23,8 @@ export const addButton = (href, name) => h('a', { class: 'add', href, 'aria-labe
 export function tabBar(current) {
   const tab = (name, path, iconName) => h('a', { href: path, 'aria-current': name === current ? 'page' : null }, icon(iconName, 21), name);
   return h('nav', { class: 'tabs', 'aria-label': 'Main' },
-    tab('Home', '#/', 'home'), tab('Idioms', '#/idioms', 'idioms'),
-    tab('Grammar', '#/grammar', 'grammar'), tab('Review', '#/review', 'review'), tab('History', '#/history', 'history'),
+    tab('Home', '#/', 'home'), tab('Vocabulary', '#/vocabulary', 'vocabulary'), tab('Idioms', '#/idioms', 'idioms'),
+    tab('Grammar', '#/grammar', 'grammar'), tab('History', '#/history', 'history'),
     addButton('#/add', 'Add or translate'));
 }
 
@@ -105,7 +105,7 @@ export function saveButton(text, error, save) {
   return button;
 }
 
-// For idioms from the list: puts one in today's History, and in the daily review.
+// For words and idioms from the daily lists: puts one in today's History, and in the daily review.
 export function todayButton(text, error, save) {
   const done = (entry) => h('a', { class: 'saved-link', href: `#/entry/${entry.id}` }, icon('check', 16), 'In today’s list');
   const entry = findLearned(text);

@@ -110,6 +110,6 @@ export function entryView(id) {
     BODY[entry.type](entry),
     h('div', { class: 'split saved' }, h('span', { class: 'saved-note' }, icon('check', 18), saved + next)),
     error,
-    h('div', { class: 'split saved entry-actions' }, entry.card && !entry.fromApp ? again : h('span'), h('button', { type: 'button', class: 'text-button danger', onclick: remove }, 'Delete'))),
+    h('div', { class: 'split saved entry-actions' }, entry.type === 'word' || (entry.type === 'idiom' && !entry.fromApp) ? again : h('span'), h('button', { type: 'button', class: 'text-button danger', onclick: remove }, 'Delete'))),
   tabBar()];
 }

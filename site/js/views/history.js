@@ -5,7 +5,7 @@ import { entries, seenTimes } from '../store.js';
 const TYPES = { Words: 'word', Idioms: 'idiom', Grammar: 'rule', Translations: 'sentence' };
 const EMPTY = {
   All: 'Everything you look up or save is kept here, day by day. Tap the + button to start.',
-  Words: 'Tap the + button to look up a word. It is saved here.',
+  Words: 'Look up a word with the + button, or save one from Vocabulary.',
   Idioms: 'Look up an idiom with the + button, or open one in Idioms and tap “Save to today”.',
   Grammar: 'Open a rule in the Grammar tab. It comes here by itself.',
   Translations: 'Tap the + button and choose Translate. Your sentences are saved here.',

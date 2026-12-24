@@ -1,8 +1,7 @@
 import { h, icon, toast } from '../dom.js';
 import { lookUp, translate } from '../gemini.js';
-import { IDIOMS } from '../idioms.js';
 import { busy, errorBox } from '../parts.js';
-import { addEntry, findKept, findLearned, getKey, markSeen, moreIdioms, normal } from '../store.js';
+import { addEntry, findKept, findLearned, dailyItems, getKey, markSeen, normal } from '../store.js';
 
 const PUNJABI_OR_HINDI = /[\u0900-\u097F\u0A00-\u0A7F]/;
 
@@ -47,7 +46,7 @@ export function addSheet(close, translating) {
     if (saved) { toast('You already saved this one.'); return show(await markSeen(saved)); }
     word.blur();
     await busy(submit, 'Looking it up…', error, async () => {
-      const known = [...IDIOMS, ...moreIdioms()].find((idiom) => normal(idiom.text) === normal(typed));
+      const known = dailyItems('idioms').find((idiom) => normal(idiom.text) === normal(typed));
       const found = known ? { type: 'idiom', text: known.text, result: known.result } : await lookUp(getKey(), typed);
       finish(await addEntry({ ...found, typed }));
     });

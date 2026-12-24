@@ -121,11 +121,8 @@ input:focus, textarea:focus { outline: 0; border-color: var(--green); box-shadow
 .day-rest text { fill: var(--mustard); }
 .day-none circle { stroke: #6f9a8a; }
 .day-none text { fill: var(--on-green); }
-.home { padding-top: 22px; gap: 22px; }
-.word-of-day { display: flex; flex-direction: column; gap: 4px; }
-.headline { color: var(--ink); text-decoration: none; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
-.headline strong { font-size: 26px; line-height: 34px; font-weight: 700; letter-spacing: -.02em; }
-.word-of-day .meaning { font-size: 16px; line-height: 25px; font-weight: 500; }
+.home { padding-top: 10px; gap: 22px; }
+.day-list .example { padding-bottom: 12px; }
 
 /* Add sheet */
 .shade { position: fixed; inset: 0; z-index: 3; background: rgb(10 26 20 / .58); animation: fade .18s ease-out; }
@@ -189,11 +186,8 @@ ol { list-style: none; margin: 0; padding: 0; }
 .word-head h1 { overflow-wrap: anywhere; }
 
 /* Idioms */
-.idiom-card { padding: 12px 8px 14px 16px; border-radius: 14px; background: #fdf3d6; }
-.idiom-card .label, .idiom-card p, .amber { color: #6a4b00; }
-.idiom-card a { color: var(--ink); font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -.015em; text-decoration: none; }
-.idiom-card .icon-button, .idiom-open .icon-button { color: var(--green); }
-.idiom-card > div:not(.split) { font-size: 16px; line-height: 25px; font-weight: 500; }
+.amber { color: #6a4b00; }
+.idiom-open .icon-button { color: var(--green); }
 summary { min-height: 58px; padding: 7px 0; display: flex; align-items: center; gap: 10px; list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
 summary > div { flex: 1; min-width: 0; }
@@ -207,7 +201,17 @@ details[open] summary .icon { transform: rotate(180deg); }
 .idiom-open .example .icon-button { margin-right: 0; }
 .idiom-open .amber { font-size: 14px; line-height: 21px; }
 .idiom-open .save-button, .idiom-open .saved-link { padding-right: 8px; }
-.more-idioms { gap: 8px; }
+
+/* Daily five, and the word and idiom of the day on Home */
+.day-list strong, .daily strong { font-size: 17px; line-height: 24px; font-weight: 700; }
+.day-list summary div span, .daily summary div span { font-size: 15px; line-height: 23px; }
+.daily summary { min-height: 66px; }
+.daily summary .icon-button { margin-right: -6px; }
+.daily summary .icon-button .icon { transform: none; }
+.pager { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-right: 60px; font-size: 13px; color: var(--muted); }
+.pager .text-button { justify-self: start; gap: 4px; }
+.pager .text-button:last-child { justify-self: end; }
+.pager .text-button:disabled { color: var(--field); cursor: default; }
 
 /* Grammar */
 .rule-open { margin-bottom: 12px; padding: 12px 8px 4px 14px; border-radius: 12px; background: var(--soft); }

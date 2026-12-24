@@ -1,8 +1,7 @@
 import { addDays, dayKey, inSentence, longDate, toDate } from '../dates.js';
-import { h } from '../dom.js';
-import { idiomOfDay } from '../idioms.js';
-import { entryRow, highlight, label, punjabi, speakButton, streakRow, tabBar, topBar } from '../parts.js';
-import { dueWords, entries, hasCards, nextDueDay, streakCount, streakDays, wordOfDay } from '../store.js';
+import { h, icon } from '../dom.js';
+import { entryRow, exampleLine, label, streakRow, tabBar, topBar } from '../parts.js';
+import { dueWords, entries, hasCards, itemOfDay, nextDueDay, streakCount, streakDays } from '../store.js';
 
 export function weekDays(count = 7) {
   const today = dayKey();
@@ -38,30 +37,21 @@ function reviewPanel() {
         streakRow(week, 1, `${total} review days in the last 7 days`))));
 }
 
-function idiomPanel() {
-  const { text, result } = idiomOfDay(dayKey());
+// Only the English and the Punjabi. The sentence opens with a tap.
+function dayRow(name, { text, result }) {
   const [meaning] = result.meanings;
-  return h('section', { class: 'idiom-card' }, label('Idiom of the day'),
-    h('div', { class: 'split' }, h('a', { href: '#/idioms' }, text), speakButton(text)),
-    punjabi(meaning.punjabi), h('p', {}, meaning.examples[0]));
+  return h('li', {}, h('details', {}, h('summary', {},
+    h('div', {}, h('h2', { class: 'label' }, name), h('strong', {}, text), h('span', { lang: 'pa' }, meaning.punjabi)), icon('down')),
+  exampleLine(meaning.examples[0], text)));
 }
 
 export function home() {
-  const word = wordOfDay();
-  const [meaning] = word?.result.meanings ?? [];
   // Rules and notes have their own screens.
   const latest = entries().filter((entry) => !['rule', 'note'].includes(entry.type));
   return [reviewPanel(), h('main', { class: 'home' },
-    word ? h('section', { class: 'word-of-day' }, label('Word of the day'),
-      h('div', { class: 'split' },
-        h('a', { href: `#/entry/${word.id}`, class: 'headline' }, h('strong', {}, word.text), punjabi(word.result.pronunciation, 'say')),
-        speakButton(word.text, undefined, 'soft')),
-      punjabi(word.result.meanings.map((m) => m.punjabi).join(' · '), 'meaning'),
-      meaning.examples[0] ? h('p', { class: 'muted' }, highlight(meaning.examples[0], word.text)) : '') : '',
-    latest.length ? idiomPanel() : '',
+    h('ul', { class: 'list day-list' }, dayRow('Word of the day', itemOfDay('words')), dayRow('Idiom of the day', itemOfDay('idioms'))),
     latest.length ? h('section', {}, h('div', { class: 'split' }, label('Added lately'), h('a', { class: 'small-link', href: '#/history' }, 'See all')),
       h('ul', { class: 'list' }, latest.slice(0, 3).map((entry) => entryRow(entry))))
-      : h('section', { class: 'empty' }, h('h2', {}, 'Heard a new word?'), h('p', {}, 'Tap the + button and type it. Wordoo explains it in Punjabi, saves it, and brings it back until you remember it.')),
-    latest.length ? '' : idiomPanel()),
+      : h('section', { class: 'empty' }, h('h2', {}, 'Heard a new word?'), h('p', {}, 'Tap the + button and type it. Wordoo explains it in Punjabi, saves it, and brings it back until you remember it.'))),
   tabBar('Home')];
 }

@@ -3,11 +3,12 @@
 import * as db from './db.js';
 import { dayKey } from './dates.js';
 import { GRAMMAR_TOPICS } from './grammar.js';
-import { TOPICS } from './idioms.js';
+import { IDIOMS, TOPICS } from './idioms.js';
 import { EMPTY_STREAK, answer, currentStreak, isDue, newCard, recordReviewDay } from './srs.js';
+import { WORDS } from './vocabulary.js';
 
 export const NOTE_KINDS = ['Tongue twister', 'Sentence', 'Idea', 'Other'];
-const state = { entries: new Map(), key: '', streak: EMPTY_STREAK, wordOfDay: null, moreIdioms: [] };
+const state = { entries: new Map(), key: '', streak: EMPTY_STREAK, daily: { day: null, words: -1, idioms: -1 }, moreIdioms: [], moreWords: [] };
 
 // Words saved by the first version had one meaning, written straight in "result".
 function upgrade(entry) {
@@ -17,14 +18,15 @@ function upgrade(entry) {
 }
 
 export async function load() {
-  const [entries, key, streak, wordOfDay, moreIdioms] = await Promise.all([
-    db.allEntries(), db.getSetting('geminiKey'), db.getSetting('streak'), db.getSetting('wordOfDay'), db.getSetting('moreIdioms'),
+  const [entries, key, streak, daily, moreIdioms, moreWords] = await Promise.all([
+    db.allEntries(), db.getSetting('geminiKey'), db.getSetting('streak'), db.getSetting('daily'), db.getSetting('moreIdioms'), db.getSetting('moreWords'),
   ]);
   state.entries = new Map(entries.map((entry) => [entry.id, upgrade(entry)]));
   state.key = key ?? '';
   state.streak = streak ?? EMPTY_STREAK;
-  state.wordOfDay = wordOfDay ?? null;
+  state.daily = daily ?? state.daily;
   state.moreIdioms = moreIdioms ?? [];
+  state.moreWords = moreWords ?? [];
 }
 
 export const normal = (text) => text.trim().toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').replace(/[.!?।]+$/, '');
@@ -110,30 +112,36 @@ export async function answerWord(id, knew) {
   return updateEntry(id, { card: answer(getEntry(id).card, knew, today) });
 }
 
-// Word of the day: picked once a day, and stays the same all day.
-export function wordOfDay() {
-  const today = dayKey();
-  const picked = state.wordOfDay?.day === today && getEntry(state.wordOfDay.id);
-  if (picked) return picked;
-  const list = ofType('word');
-  if (!list.length) return null;
-  const other = list.filter((entry) => entry.id !== state.wordOfDay?.id);
-  const pool = other.length ? other : list;
-  const word = pool[Math.floor(Math.random() * pool.length)];
-  state.wordOfDay = { day: today, id: word.id };
-  db.setSetting('wordOfDay', state.wordOfDay);
-  return word;
-}
+// Daily words and idioms: the ones that come with the app, then the ones Gemini adds at the end.
+export const PER_DAY = 5;
+export const dailyItems = (kind) => (kind === 'words' ? [...WORDS, ...state.moreWords] : [...IDIOMS, ...state.moreIdioms]);
+export const pageCount = (kind) => Math.ceil(dailyItems(kind).length / PER_DAY);
 
-// Idioms that Gemini suggested. They stay in the list even if not saved.
-export const moreIdioms = () => state.moreIdioms;
-export async function addMoreIdioms(list) {
-  state.moreIdioms = [...list, ...state.moreIdioms];
-  await db.setSetting('moreIdioms', state.moreIdioms);
+// Which page of five belongs to today. It moves on by one on each day the app is opened,
+// so no page is missed. After the last page it points to one that Gemini still has to fill.
+export function todayPage(kind) {
+  const today = dayKey();
+  if (state.daily.day !== today) {
+    const next = (name) => Math.min(state.daily[name] + 1, pageCount(name));
+    state.daily = { day: today, words: next('words'), idioms: next('idioms') };
+    db.setSetting('daily', state.daily);
+  }
+  return state.daily[kind];
+}
+export const pageItems = (kind, page) => dailyItems(kind).slice(page * PER_DAY, (page + 1) * PER_DAY);
+export const itemOfDay = (kind) => pageItems(kind, todayPage(kind) % pageCount(kind))[0];
+
+export async function addDailyItems(kind, list) {
+  const name = kind === 'words' ? 'moreWords' : 'moreIdioms';
+  const known = new Set(dailyItems(kind).map((item) => normal(item.text)));
+  const fresh = list.filter((item) => !known.has(normal(item.text)) && known.add(normal(item.text)));
+  state[name] = [...state[name], ...fresh];
+  if (fresh.length) await db.setSetting(name, state[name]);
+  return fresh.length;
 }
 
 // Backup: everything except the Gemini key.
-export const exportData = () => JSON.stringify({ app: 'wordoo', version: 3, savedAt: new Date().toISOString(), entries: entries(), streak: state.streak, moreIdioms: state.moreIdioms });
+export const exportData = () => JSON.stringify({ app: 'wordoo', version: 4, savedAt: new Date().toISOString(), entries: entries(), streak: state.streak, daily: state.daily, moreIdioms: state.moreIdioms, moreWords: state.moreWords });
 
 const isText = (value) => typeof value === 'string';
 const isDay = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -141,6 +149,7 @@ const isList = (value, check) => Array.isArray(value) && value.every(check);
 const isMeaning = (m) => isText(m?.punjabi) && isText(m.meaning) && isList(m.examples, isText);
 const isResult = (r) => isText(r?.pronunciation) && isList(r.meanings, isMeaning) && r.meanings.length > 0;
 const isExtras = (x) => ['similar', 'opposite', 'forms'].every((name) => isList(x?.[name], (item) => isText(item?.word) && isText(item.punjabi)));
+const isWord = (w) => isText(w?.text) && isResult(w.result);
 const isIdiom = (i) => TOPICS.includes(i?.topic) && isText(i.text) && isResult(i.result);
 
 const isRule = (r) => GRAMMAR_TOPICS.includes(r?.topic) && [r.summary, r.wrong, r.right].every(isText)
@@ -172,8 +181,14 @@ export async function importData(text) {
     state.streak = { count: s.count, lastDay: s.lastDay, days: s.days };
     await db.setSetting('streak', state.streak);
   }
-  const known = new Set(state.moreIdioms.map((idiom) => normal(idiom.text)));
-  const extra = (Array.isArray(data.moreIdioms) ? data.moreIdioms : []).filter((i) => isIdiom(i) && !known.has(normal(i.text)));
-  if (extra.length) await addMoreIdioms(extra);
+  const listOf = (value, check) => (Array.isArray(value) ? value.filter(check) : []);
+  await addDailyItems('idioms', listOf(data.moreIdioms, isIdiom));
+  await addDailyItems('words', listOf(data.moreWords, isWord));
+  const pages = data.daily;
+  if (isDay(pages?.day) && [pages.words, pages.idioms].every((page) => Number.isInteger(page) && page >= 0)) {
+    const further = (kind) => Math.min(Math.max(state.daily[kind], pages[kind]), pageCount(kind));
+    state.daily = { day: state.daily.day ?? pages.day, words: further('words'), idioms: further('idioms') };
+    await db.setSetting('daily', state.daily);
+  }
   return fresh.length;
 }

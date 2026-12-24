@@ -40,7 +40,7 @@ test('a saved idiom is reviewed, a sentence is not', async () => {
   const idiom = await store.addEntry({ type: 'idiom', text: 'hang out', result, fromApp: true });
   assert.ok(idiom.card);
   assert.equal((await store.addEntry({ type: 'idiom', text: 'Hang out', result })).id, idiom.id);
-  await store.addMoreIdioms([{ topic: 'Friends', text: 'chill out', result }]);
+  await store.addDailyItems('idioms', [{ topic: 'Friends', text: 'chill out', result }]);
 });
 
 test('a backup keeps every type, and an old backup still opens', async () => {
@@ -55,7 +55,7 @@ test('a backup keeps every type, and an old backup still opens', async () => {
   const old = { ...JSON.parse(text), version: 1, moreIdioms: undefined, entries: [oldWord, { ...oldWord, id: 'x', text: 'bad', result: {} }] };
   assert.equal(await store.importData(JSON.stringify(old)), 1);
   assert.equal(store.getEntry('a').result.meanings.length, 1);
-  assert.equal(store.moreIdioms().length, 1);
+  assert.equal(store.dailyItems('idioms').length, 61);
 });
 
 test('rules and notes are kept, backed up, and never reviewed', async () => {
@@ -99,4 +99,27 @@ test('history remembers each day something was looked at', async () => {
   await store.removeEntry('a');
   await store.importData(backup);
   assert.equal(store.seenTimes(store.getEntry('a')).length, 2);
+});
+
+test('each day has its own five, and none is skipped', async () => {
+  const RealDate = Date;
+  const setDay = (day) => { globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [`${day}T12:00:00`])); } }; };
+  try {
+    setDay('2027-03-01');
+    const first = store.todayPage('words');
+    assert.equal(store.todayPage('words'), first);
+    assert.equal(store.pageItems('words', first).length, 5);
+    setDay('2027-03-09'); // eight days later, but only one page further
+    assert.equal(store.todayPage('words'), first + 1);
+    for (let day = 10; day < 32; day += 1) { setDay(`2027-03-${day}`); store.todayPage('words'); }
+    assert.equal(store.todayPage('words'), 20);
+    assert.deepEqual(store.pageItems('words', 20), []);
+    assert.ok(store.itemOfDay('words').text);
+    const [known] = store.dailyItems('words');
+    assert.equal(await store.addDailyItems('words', [known, { ...known, text: 'quirky' }]), 1);
+    assert.equal(store.itemOfDay('words').text, 'quirky');
+    const backup = JSON.parse(store.exportData());
+    assert.equal(backup.moreWords.length, 1);
+    assert.equal(backup.daily.words, 20);
+  } finally { globalThis.Date = RealDate; }
 });

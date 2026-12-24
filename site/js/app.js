@@ -10,10 +10,11 @@ import { noteView, notesView } from './views/notes.js';
 import { reviewView } from './views/review.js';
 import { idiomsView } from './views/idioms.js';
 import { settingsView } from './views/settings.js';
+import { vocabularyView } from './views/vocabulary.js';
 
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
-const SCREENS = { '': home, idioms: idiomsView, grammar: grammarView, notes: notesView, note: noteView, review: () => reviewView(render), history: historyView, settings: () => settingsView(render), entry: entryView };
+const SCREENS = { '': home, vocabulary: vocabularyView, idioms: idiomsView, grammar: grammarView, notes: notesView, note: noteView, review: () => reviewView(render), history: historyView, settings: () => settingsView(render), entry: entryView };
 
 let shown = null; // the screen now under the sheet
 const route = () => location.hash.replace(/^#\/?/, '');

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { explainRule, isGurmukhi, lookUp, newIdioms, wordExtras } from '../site/js/gemini.js';
+import { explainRule, isGurmukhi, lookUp, newIdioms, newWords, wordExtras } from '../site/js/gemini.js';
 
 Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, configurable: true });
 const say = 'ਵਿੰਗ ਇਟ';
@@ -92,6 +92,9 @@ test('similar words, forms and new idioms are read', async () => {
   asked = 0;
   replies = [{ idioms: [{ topic: 'Work', text: 'wing it', pronunciation: say, literal: good.literal, use: 'At work', ...meaning }] }];
   assert.deepEqual((await newIdioms('key', []))[0].result.meanings, [meaning]);
+  asked = 0;
+  replies = [{ words: [{ text: 'quirky', pronunciation: say, ...meaning }] }];
+  assert.equal((await newWords('key', []))[0].text, 'quirky');
 });
 
 test('a grammar rule is read, and Hindi letters are refused', async () => {

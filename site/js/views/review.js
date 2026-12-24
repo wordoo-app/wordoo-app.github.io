@@ -13,7 +13,7 @@ function nothingDue() {
   const next = nextDueDay();
   return [topBar(), h('main', {}, h('h1', {}, 'Review'), h('section', { class: 'empty' },
     h('h2', {}, next ? 'You are all caught up' : 'No words yet'),
-    h('p', {}, next ? `Your next words come back ${inSentence(next)}.` : 'Tap the + button to add a word. It comes back here tomorrow.'))), tabBar('Review')];
+    h('p', {}, next ? `Your next words come back ${inSentence(next)}.` : 'Tap the + button to add a word. It comes back here tomorrow.'))), tabBar('Home')];
 }
 
 function finished() {

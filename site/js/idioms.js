@@ -1,6 +1,4 @@
 // Idioms that come with the app, so they open at once and work offline.
-import { daysBetween } from './dates.js';
-
 export const TOPICS = ['Work', 'Time', 'Money', 'Feelings', 'Friends'];
 const BOTH = 'At work and with friends';
 const FRIENDS = 'With friends and family';
@@ -70,9 +68,3 @@ export const IDIOMS = [
   idiom('Work', 'a win-win', 'ਅ ਵਿੰਨ-ਵਿੰਨ', 'ਜਿਸ ਵਿੱਚ ਦੋਹਾਂ ਦਾ ਫ਼ਾਇਦਾ ਹੋਵੇ', 'Good for both sides.', 'ਜਿੱਤ-ਜਿੱਤ', ['You save money, and I save time. It’s a win-win.', 'This deal is a win-win.']),
   idiom('Feelings', 'sleep on it', 'ਸਲੀਪ ਔਨ ਇਟ', 'ਰਾਤ ਭਰ ਸੋਚ ਕੇ ਫ਼ੈਸਲਾ ਕਰਨਾ', 'To wait until tomorrow before you decide.', 'ਇਸ ਦੇ ਉੱਤੇ ਸੌਣਾ', ['Don’t answer now. Sleep on it.', 'Let me sleep on it.']),
 ];
-
-// One idiom for each day, in list order, then from the start again.
-export function idiomOfDay(today) {
-  const index = daysBetween('2026-12-24', today) % IDIOMS.length;
-  return IDIOMS[(index + IDIOMS.length) % IDIOMS.length];
-}
