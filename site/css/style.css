@@ -174,6 +174,13 @@ ol { list-style: none; margin: 0; padding: 0; }
 .similar strong, .form strong { font-size: 16px; line-height: 23px; }
 .similar .say, .form .say { font-size: 15px; line-height: 23px; }
 .similar p { font-size: 14px; line-height: 20px; color: var(--muted); }
+.part-title { display: flex; align-items: baseline; gap: 8px; font-size: 17px; line-height: 24px; font-weight: 700; }
+.part-title small { font-size: 13px; font-weight: 500; color: var(--muted); }
+.panel-content > .part-title { padding-top: 16px; }
+.panel-content .opposites { margin-top: 24px; padding: 14px 14px 4px; border-radius: 14px; background: #fdf3d6; }
+.opposites .part-title small, .opposites .similar p { color: #6a4b00; }
+.opposites .list > li { border-color: #ecdcae; }
+.opposites .list > li:last-child { border: 0; }
 .form { display: flex; gap: 12px; padding: 12px 0; }
 .form > .label { width: 70px; flex: none; line-height: 24px; }
 .form .icon-button { margin: -4px -10px 0 0; }

@@ -17,8 +17,9 @@ function similarPanel(entry) {
   const groupOf = (item) => (meanings[item.group - 1] ? item.group - 1 : 0);
   const groups = meanings.map((m, i) => [m, i, similar.filter((item) => groupOf(item) === i)]).filter(([, , items]) => items.length);
   return [error,
+    groups.length ? h('h2', { class: 'part-title' }, 'Similar words', h('small', {}, 'Synonyms')) : '',
     groups.map(([m, i, items]) => h('section', {}, h('div', { class: 'group-title' }, meanings.length > 1 ? numberBadge(i + 1) : '', label(m.meaning)), h('ul', { class: 'list' }, items.map(row)))),
-    opposite.length ? h('section', {}, label('Opposite'), h('ul', { class: 'list' }, opposite.map(row))) : '',
+    opposite.length ? h('section', { class: 'opposites' }, h('h2', { class: 'part-title' }, 'Opposite words', h('small', {}, 'Antonyms')), h('ul', { class: 'list' }, opposite.map(row))) : '',
     groups.length || opposite.length ? '' : h('p', { class: 'muted' }, 'This word has no common similar words.')];
 }
 
