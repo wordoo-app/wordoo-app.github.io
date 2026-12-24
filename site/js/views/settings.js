@@ -1,6 +1,6 @@
 import { dayKey } from '../dates.js';
 import { h, toast } from '../dom.js';
-import { testKey } from '../gemini.js';
+import { lastAnswer, testKey } from '../gemini.js';
 import { backBar, busy, errorBox, tabBar } from '../parts.js';
 import { exportData, getKey, importData, setKey } from '../store.js';
 
@@ -60,6 +60,7 @@ export function settingsView(redraw) {
   h('div', {}, h('h2', {}, 'Gemini key'), h('p', { class: 'muted' }, 'Needed to look up and translate. It is free, and it is saved only on this phone.')),
   input, error,
   h('div', { class: 'pair' }, h('a', { class: 'button outline', href: 'https://aistudio.google.com/apikey', target: '_blank', rel: 'noopener' }, 'Get a free key'), submit),
+  lastAnswer ? h('p', { class: 'muted' }, `Last answer: ${lastAnswer.seconds.toFixed(1)} seconds, from ${lastAnswer.model}`) : '',
   saved ? h('button', { type: 'button', class: 'text-button', onclick: async () => { await setKey(''); toast('Key removed'); redraw(); } }, 'Remove key') : '');
 
   return [backBar(), h('main', { class: 'settings' }, h('h1', {}, 'Settings'), keyForm,

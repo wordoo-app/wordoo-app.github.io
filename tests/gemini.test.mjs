@@ -36,3 +36,31 @@ test('an unknown word is reported at once', async () => {
   await assert.rejects(lookUp('key', 'zzqq'), { kind: 'notfound' });
   assert.equal(asked, 1);
 });
+
+const reply = (body, status = 200) => new Response(JSON.stringify(status === 200
+  ? { candidates: [{ content: { parts: [{ text: JSON.stringify(body) }] } }] } : {}), { status });
+
+test('a silent model does not hold up the answer', async () => {
+  const models = [];
+  globalThis.fetch = (url, { signal }) => {
+    models.push(url);
+    if (models.length > 1) return Promise.resolve(reply(good));
+    return new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('stopped'))));
+  };
+  const started = Date.now();
+  await lookUp('key', 'wing it');
+  assert.ok(Date.now() - started < 6000);
+  assert.equal(models.length, 2);
+});
+
+test('a model that is over its limit is asked last next time', async () => {
+  const models = [];
+  globalThis.fetch = async (url) => {
+    models.push(url.match(/models\/(.*):/)[1]);
+    return models.length === 1 ? reply(null, 429) : reply(good);
+  };
+  await lookUp('key', 'wing it');
+  await lookUp('key', 'wing it');
+  assert.equal(models.length, 3);
+  assert.notEqual(models[2], models[0]);
+});

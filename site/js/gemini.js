@@ -3,6 +3,7 @@ const API = 'https://generativelanguage.googleapis.com/v1beta/models';
 // Tried in order. If one is busy, used up for today, or retired, the next one answers.
 const MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
 const TIMEOUT = 25000;
+const HEDGE = 4000;
 
 const text = (description) => ({ type: 'STRING', description });
 const object = (properties) => ({ type: 'OBJECT', properties, required: Object.keys(properties), propertyOrdering: Object.keys(properties) });
@@ -60,14 +61,14 @@ const MESSAGES = {
 };
 const fail = (kind) => new GeminiError(kind, MESSAGES[kind]);
 
-async function callModel(model, key, task, input) {
+async function callModel(model, key, task, input, stopped) {
   let response;
   try {
     response = await fetch(`${API}/${model}:generateContent`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       referrerPolicy: 'strict-origin-when-cross-origin',
-      signal: AbortSignal.timeout(TIMEOUT),
+      signal: AbortSignal.any([stopped, AbortSignal.timeout(TIMEOUT)]),
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: task.prompt }] },
         contents: [{ role: 'user', parts: [{ text: input }] }],
@@ -90,19 +91,54 @@ async function callModel(model, key, task, input) {
   return result;
 }
 
-async function ask(key, task, input) {
-  if (!key) throw fail('nokey');
-  if (!navigator.onLine) throw fail('offline');
-  let lastError;
-  for (const model of MODELS) {
-    try {
-      return await callModel(model, key, task, input);
-    } catch (error) {
-      if (error.kind === 'key' || error.kind === 'offline') throw error;
-      lastError = error;
+// Models that just failed are asked last for a while, so nobody waits for them again.
+const resting = new Map();
+const REST = { limit: 10 * 60000, busy: 60000, bad: 0 };
+const isResting = (model) => (resting.get(model) ?? 0) > Date.now();
+
+// Which model gave the last answer, and how long it took. Shown in Settings.
+export let lastAnswer = null;
+
+// Asks the best model first. If it fails, or is still silent after HEDGE
+// milliseconds, the next one is asked too. The first good answer wins.
+function ask(key, task, input) {
+  if (!key) return Promise.reject(fail('nokey'));
+  if (!navigator.onLine) return Promise.reject(fail('offline'));
+  const queue = [...MODELS].sort((a, b) => isResting(a) - isResting(b));
+  const started = Date.now();
+  const stop = new AbortController();
+  return new Promise((resolve, reject) => {
+    let running = 0;
+    let done = false;
+    let timer;
+    const finish = (settle, value) => {
+      done = true;
+      clearTimeout(timer);
+      stop.abort();
+      settle(value);
+    };
+    function next() {
+      clearTimeout(timer);
+      const model = queue.shift();
+      if (!model) return;
+      running += 1;
+      timer = setTimeout(next, HEDGE);
+      callModel(model, key, task, input, stop.signal).then((result) => {
+        if (done) return;
+        resting.delete(model);
+        lastAnswer = { model, seconds: (Date.now() - started) / 1000 };
+        finish(resolve, result);
+      }, (error) => {
+        if (done) return;
+        running -= 1;
+        if (error.kind === 'key' || error.kind === 'offline') return finish(reject, error);
+        resting.set(model, Date.now() + (REST[error.kind] ?? 0));
+        if (queue.length) next();
+        else if (!running) finish(reject, error);
+      });
     }
-  }
-  throw lastError;
+    next();
+  });
 }
 
 export async function lookUp(key, word) {
