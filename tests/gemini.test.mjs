@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { isGurmukhi, lookUp } from '../site/js/gemini.js';
+import { isGurmukhi, lookUp, newIdioms, wordExtras } from '../site/js/gemini.js';
 
 Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, configurable: true });
-const good = { found: true, word: 'wing it', meaning: 'To do something without planning.', pronunciation: 'ਵਿੰਗ ਇਟ', punjabi: 'ਬਿਨਾਂ ਤਿਆਰੀ ਕੰਮ ਚਲਾਉਣਾ', examples: ["I'll wing it."] };
-const hindi = { ...good, pronunciation: 'वलह इग', punjabi: 'तैयरी तॉर डलवस कनव है करनस तले' };
+const say = 'ਵਿੰਗ ਇਟ';
+const meaning = { punjabi: 'ਬਿਨਾਂ ਤਿਆਰੀ ਕੰਮ ਚਲਾਉਣਾ', meaning: 'To do something without planning.', examples: ["I'll wing it."] };
+const good = { found: true, kind: 'idiom', word: 'wing it', pronunciation: say, meanings: [meaning], literal: 'ਇਸ ਨੂੰ ਖੰਭ ਲਾਉਣਾ', use: 'With friends' };
+const hindi = { ...good, meanings: [meaning, { ...meaning, punjabi: 'तैयारी के बिना' }] };
 let replies, asked;
 beforeEach(() => {
   asked = 0;
@@ -22,7 +24,7 @@ test('knows Gurmukhi from Hindi letters', () => {
 
 test('an answer in Hindi letters is thrown away and the next model is asked', async () => {
   replies = [hindi, good];
-  assert.equal((await lookUp('key', 'wing it')).punjabi, good.punjabi);
+  assert.equal((await lookUp('key', 'wing it')).result.meanings[0].punjabi, meaning.punjabi);
   assert.equal(asked, 2);
 });
 
@@ -49,7 +51,7 @@ test('a silent model does not hold up the answer', async () => {
   };
   const started = Date.now();
   await lookUp('key', 'wing it');
-  assert.ok(Date.now() - started < 6000);
+  assert.ok(Date.now() - started < 7000);
   assert.equal(models.length, 2);
 });
 
@@ -63,4 +65,31 @@ test('a model that is over its limit is asked last next time', async () => {
   await lookUp('key', 'wing it');
   assert.equal(models.length, 3);
   assert.notEqual(models[2], models[0]);
+});
+
+test('a word keeps all its meanings, and an idiom is recognised', async () => {
+  replies = [{ ...good, kind: 'word', word: 'snappy', meanings: [meaning, { ...meaning, meaning: 'Stylish' }] }];
+  const word = await lookUp('key', 'snappy');
+  assert.equal(word.type, 'word');
+  assert.deepEqual(word.result.meanings.map((m) => m.meaning), [meaning.meaning, 'Stylish']);
+  assert.equal(word.result.literal, undefined);
+  asked = 0;
+  replies = [good];
+  const idiom = await lookUp('key', 'wing it');
+  assert.equal(idiom.type, 'idiom');
+  assert.equal(idiom.result.literal, good.literal);
+});
+
+test('a single word is never saved as an idiom', async () => {
+  replies = [{ ...good, word: 'snappy' }];
+  assert.equal((await lookUp('key', 'snappy')).type, 'word');
+});
+
+test('similar words, forms and new idioms are read', async () => {
+  const item = { word: 'quick', punjabi: 'ਤੇਜ਼' };
+  replies = [{ similar: [{ ...item, group: 1, note: 'Everyday word.' }], opposite: [], forms: [{ ...item, kind: 'Adjective', example: 'Be quick.' }] }];
+  assert.equal((await wordExtras('key', 'snappy', [meaning])).similar[0].word, 'quick');
+  asked = 0;
+  replies = [{ idioms: [{ topic: 'Work', text: 'wing it', pronunciation: say, literal: good.literal, use: 'At work', ...meaning }] }];
+  assert.deepEqual((await newIdioms('key', []))[0].result.meanings, [meaning]);
 });

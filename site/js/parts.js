@@ -1,7 +1,7 @@
 // Pieces shared by several screens.
 import { drawing, h, icon, toast } from './dom.js';
 import { speak } from './speech.js';
-import { TAGS, getEntry, toggleStar } from './store.js';
+import { TAGS, findLearned, getEntry, toggleStar } from './store.js';
 
 // The "oo" in Wordoo: two linked rings, for two languages.
 const RINGS = `<svg class="rings" aria-hidden="true" viewBox="0 0 87 56"><circle class="ring-a" cx="28" cy="28" r="22.25"/><circle class="ring-b" cx="59" cy="28" r="22.25"/><path class="ring-a" d="M29.94 5.83A22.25 22.25 0 0 1 50.25 28"/></svg>`;
@@ -19,8 +19,8 @@ export const backBar = (...right) => h('header', { class: 'bar bar-back' },
 export function tabBar(current) {
   const tab = (name, path, iconName) => h('a', { href: path, 'aria-current': name === current ? 'page' : null }, icon(iconName, 21), name);
   return h('nav', { class: 'tabs', 'aria-label': 'Main' },
-    tab('Home', '#/', 'home'), tab('Translate', '#/translate', 'translate'),
-    h('a', { class: 'add', href: '#/add', 'aria-label': 'Add a word' }, icon('plus', 26)),
+    tab('Home', '#/', 'home'), tab('Idioms', '#/idioms', 'idioms'),
+    h('a', { class: 'add', href: '#/add', 'aria-label': 'Add or translate' }, icon('plus', 26)),
     tab('Review', '#/review', 'review'), tab('History', '#/history', 'history'));
 }
 
@@ -46,11 +46,45 @@ export function chips(options, selected, onpick, groupLabel) {
 }
 export const tagChips = (selected, onpick) => chips(TAGS, selected, onpick, 'Where you heard it');
 
-export const titleOf = (entry) => (entry.type === 'word' ? entry.text : entry.result.natural);
-const subtitleOf = (entry) => (entry.type === 'word' ? entry.result.punjabi : entry.text);
+// A row of choices with a line under the chosen one.
+export function segments(names, selected, onpick) {
+  const buttons = names.map((name) => h('button', { type: 'button', 'aria-pressed': String(name === selected), onclick: () => {
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.textContent === name)));
+    onpick(name);
+  } }, name));
+  return h('div', { class: 'segments', role: 'group' }, buttons);
+}
+
+export const titleOf = (entry) => (entry.type === 'sentence' ? entry.result.natural : entry.text);
+const subtitleOf = (entry) => (entry.type === 'sentence' ? entry.text : entry.result.meanings.map((m) => m.punjabi).join(' · '));
 export const entryRow = (entry) => h('li', { class: 'row' },
   h('a', { href: `#/entry/${entry.id}` }, h('strong', {}, titleOf(entry)), h('span', { lang: 'pa' }, subtitleOf(entry))),
-  h('span', { class: 'row-tag' }, entry.tag), starButton(entry));
+  entry.type === 'sentence' ? speakButton(titleOf(entry), 'Listen to this sentence', '', 18)
+    : h('span', { class: 'row-tag' }, entry.fromApp ? '' : entry.tag), starButton(entry));
+
+export const numberBadge = (n) => h('span', { class: 'number', 'aria-hidden': 'true' }, String(n));
+
+// All meanings of a word. The number is hidden when there is only one.
+export const meaningList = (entry, { examples = 2, listen = true } = {}) => h('ol', { class: 'list meanings' },
+  entry.result.meanings.map((m, i, all) => h('li', {}, all.length > 1 ? numberBadge(i + 1) : '', h('div', {},
+    punjabi(m.punjabi, 'meaning'), h('p', {}, m.meaning),
+    m.examples.slice(0, examples).map((example) => exampleLine(example, entry.text, listen))))));
+export const exampleLine = (example, word, listen = true) => h('div', { class: 'example' },
+  h('span', {}, highlight(example, word)), listen ? speakButton(example, 'Listen to this sentence', '', 18) : '');
+
+// "+ Save" that turns into a link to the saved word.
+export function saveButton(text, error, save) {
+  const saved = (entry) => h('a', { class: 'saved-link', href: `#/entry/${entry.id}`, 'aria-label': `${text} is saved. Open it` }, icon('check', 16), 'Saved');
+  const already = findLearned(text);
+  if (already) return saved(already);
+  const button = h('button', { type: 'button', class: 'save-button', 'aria-label': `Save ${text}`, onclick: () => busy(button, 'Saving…', error, async () => {
+    const entry = await save();
+    button.replaceWith(saved(entry));
+    toast('Saved. First review tomorrow.');
+  }) }, '+ Save');
+  return button;
+}
+
 
 // Shows the word in bold inside an example sentence, also "tweaked" for "tweak".
 export function highlight(sentence, word) {

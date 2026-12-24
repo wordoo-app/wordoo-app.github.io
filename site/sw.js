@@ -3,8 +3,8 @@
 const CACHE = 'wordoo-dev';
 const FILES = [
   './', 'css/style.css', 'manifest.webmanifest',
-  'js/app.js', 'js/dates.js', 'js/db.js', 'js/dom.js', 'js/gemini.js', 'js/parts.js', 'js/speech.js', 'js/srs.js', 'js/store.js',
-  'js/views/add.js', 'js/views/entry.js', 'js/views/history.js', 'js/views/home.js', 'js/views/review.js', 'js/views/settings.js', 'js/views/translate.js',
+  'js/app.js', 'js/dates.js', 'js/db.js', 'js/dom.js', 'js/gemini.js', 'js/idioms.js', 'js/parts.js', 'js/speech.js', 'js/srs.js', 'js/store.js',
+  'js/views/add.js', 'js/views/entry.js', 'js/views/history.js', 'js/views/home.js', 'js/views/idioms.js', 'js/views/review.js', 'js/views/settings.js',
   'fonts/hanken-grotesk.woff2', 'fonts/mukta-mahee-400.woff2', 'fonts/mukta-mahee-500.woff2', 'fonts/mukta-mahee-600.woff2', 'fonts/outfit-word.woff2',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
 ];

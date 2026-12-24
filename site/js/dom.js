@@ -20,7 +20,8 @@ export function drawing(markup) {
 
 const ICONS = {
   home: '<path d="M4 10.5l8-6.5 8 6.5V20h-5.5v-5.5h-5V20H4z"/>',
-  translate: '<path d="M4 8.5h15l-4-4M20 15.5H5l4 4"/>',
+  idioms: '<path d="M4 5h16v11h-8.5L7 20v-4H4z"/><path d="M8.5 9h7M8.5 12h4.5"/>',
+  down: '<path d="M6 9l6 6 6-6"/>',
   review: '<rect x="3.5" y="7.5" width="13" height="13" rx="2.5"/><path d="M8 3.5h10a2.5 2.5 0 0 1 2.5 2.5v10"/>',
   history: '<path d="M5 5h14M5 12h14M5 19h9"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',

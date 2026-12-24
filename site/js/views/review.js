@@ -1,6 +1,6 @@
 import { dayKey, inSentence } from '../dates.js';
 import { h } from '../dom.js';
-import { highlight, iconButton, punjabi, speakButton, streakRow, tabBar, topBar } from '../parts.js';
+import { iconButton, meaningList, punjabi, speakButton, streakRow, tabBar, topBar } from '../parts.js';
 import { nextInterval } from '../srs.js';
 import { answerWord, dueWords, getEntry, nextDueDay, streakCount } from '../store.js';
 import { weekDays } from './home.js';
@@ -69,8 +69,7 @@ export function reviewView(redraw) {
   return [header, h('main', { class: 'review' },
     h('div', { class: 'deck' }, h('section', { class: 'card answer' },
       h('div', { class: 'split' }, h('div', {}, h('h1', {}, entry.text), punjabi(result.pronunciation, 'say')), speakButton(entry.text, undefined, 'soft')),
-      h('div', {}, punjabi(result.punjabi, 'meaning'), h('p', {}, result.meaning)),
-      result.examples[0] ? h('p', { class: 'muted card-example' }, highlight(result.examples[0], entry.text)) : '')),
+      meaningList(entry, { examples: 1, listen: false }))),
     h('div', { class: 'pair answers' },
       h('button', { type: 'button', class: 'button outline', onclick: () => answer(false) }, 'Forgot', h('small', {}, 'Back tomorrow')),
       h('button', { type: 'button', class: 'button', onclick: () => answer(true) }, 'I knew it', h('small', {}, `Back in ${days} days`))))];

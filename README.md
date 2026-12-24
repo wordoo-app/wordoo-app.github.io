@@ -6,10 +6,12 @@ Save the English words you hear, see them explained in Punjabi, and review them 
 
 ## What it does
 
-- **Add:** type an English word and get its meaning, its sound in Gurmukhi, the Punjabi meaning and three everyday examples
+- **Add:** type an English word or idiom and get every common meaning in Punjabi, its sound in Gurmukhi, and everyday examples
+- **Similar and Forms:** synonyms for each meaning, opposites, and the adjective, adverb, noun and verb
 - **Translate:** turn Punjabi or Hinglish into natural, casual and polite American English
+- **Idioms:** 60 built in, a new one each day, and more from Gemini
 - **Review:** daily flashcards that come back after 3, 7, 14 and 30 days
-- **History:** every word and sentence, with search, tags and stars
+- **History:** every word, translation and idiom, with search, tags and stars
 
 ## Privacy
 

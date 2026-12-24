@@ -1,18 +1,81 @@
 import { dayKey, inSentence } from '../dates.js';
 import { h, icon, toast } from '../dom.js';
-import { lookUp } from '../gemini.js';
-import { backBar, busy, errorBox, highlight, label, punjabi, speakButton, starButton, tabBar, tagChips, translationList } from '../parts.js';
-import { getEntry, getKey, removeEntry, restoreEntry, setLastTag, updateEntry } from '../store.js';
+import { lookUp, wordExtras } from '../gemini.js';
+import { backBar, busy, errorBox, highlight, label, meaningList, numberBadge, punjabi, saveButton, segments, speakButton, starButton, tabBar, tagChips, translationList } from '../parts.js';
+import { addEntry, getEntry, getKey, removeEntry, restoreEntry, setLastTag, updateEntry } from '../store.js';
+
+const refresh = () => window.dispatchEvent(new Event('wordoo:refresh'));
+
+function similarPanel(entry) {
+  const { similar, opposite } = entry.result.extras;
+  const { meanings } = entry.result;
+  const error = errorBox();
+  const row = ({ word, punjabi: inPunjabi, note }) => h('li', { class: 'similar' },
+    h('div', {}, h('strong', {}, word), ' ', h('span', { class: 'say', lang: 'pa' }, inPunjabi), h('p', {}, note)),
+    saveButton(word, error, async () => addEntry({ ...await lookUp(getKey(), word), typed: word, tag: entry.tag })));
+  // Gemini may give a number that does not exist. Those go with the first meaning.
+  const groupOf = (item) => (meanings[item.group - 1] ? item.group - 1 : 0);
+  const groups = meanings.map((m, i) => [m, i, similar.filter((item) => groupOf(item) === i)]).filter(([, , items]) => items.length);
+  return [error,
+    groups.map(([m, i, items]) => h('section', {}, h('div', { class: 'group-title' }, meanings.length > 1 ? numberBadge(i + 1) : '', label(m.meaning)), h('ul', { class: 'list' }, items.map(row)))),
+    opposite.length ? h('section', {}, label('Opposite'), h('ul', { class: 'list' }, opposite.map(row))) : '',
+    groups.length || opposite.length ? '' : h('p', { class: 'muted' }, 'This word has no common similar words.')];
+}
+
+function formsPanel(entry) {
+  const { forms } = entry.result.extras;
+  const missing = ['Adjective', 'Adverb', 'Noun', 'Verb'].filter((kind) => !forms.some((form) => form.kind === kind)).map((kind) => kind.toLowerCase());
+  return [h('ul', { class: 'list' }, forms.map((form) => h('li', { class: 'form' }, h('span', { class: 'label' }, form.kind),
+    h('div', {}, h('strong', {}, form.word), ' ', h('span', { class: 'say', lang: 'pa' }, form.punjabi), h('p', {}, highlight(form.example, form.word))),
+    speakButton(`${form.word}. ${form.example}`, `Listen to ${form.word}`, '', 18)))),
+  missing.length ? h('p', { class: 'muted small' }, `Not commonly used as: ${missing.join(', ')}.`) : ''];
+}
 
 function wordBody(entry) {
-  const { meaning, pronunciation, punjabi: punjabiMeaning, examples } = entry.result;
-  return [
-    h('section', { class: 'split word-head' }, h('div', {}, h('h1', {}, entry.text), punjabi(pronunciation, 'say')), speakButton(entry.text, undefined, 'solid', 22)),
-    h('section', { class: 'band' }, punjabi(punjabiMeaning, 'meaning'), h('p', {}, meaning)),
-    h('section', {}, label('How Americans use it'), h('ul', { class: 'list examples' }, examples.map((example) =>
-      h('li', {}, h('span', {}, highlight(example, entry.text)), speakButton(example, 'Listen to this sentence', '', 18))))),
-  ];
+  const panel = h('div', { class: 'panel-content', 'aria-live': 'polite' });
+  let current = 'Meanings';
+
+  function showMeanings() {
+    panel.replaceChildren(meaningList(entry), entry.result.oneMeaning ? h('p', { class: 'muted small' }, 'This word was saved with one meaning. Tap “Look up again” to see all of them.') : '');
+  }
+
+  // Similar words and forms are asked for once, the first time you open them.
+  async function showExtras(name) {
+    const draw = () => panel.replaceChildren(...(name === 'Similar' ? similarPanel : formsPanel)(getEntry(entry.id)).flat(Infinity).filter(Boolean));
+    if (getEntry(entry.id).result.extras) return draw();
+    const error = errorBox();
+    const button = h('button', { type: 'button', class: 'button outline', onclick: load }, 'Try again');
+    panel.replaceChildren(error, button);
+    async function load() {
+      await busy(button, 'Asking Gemini…', error, async () => {
+        const extras = await wordExtras(getKey(), entry.text, entry.result.meanings);
+        // The word may have been deleted or looked up again while waiting.
+        const now = getEntry(entry.id);
+        if (now?.result.meanings !== entry.result.meanings) return;
+        await updateEntry(entry.id, { result: { ...now.result, extras } });
+        if (panel.contains(button)) draw();
+      });
+    }
+    await load();
+  }
+
+  const pick = (name) => { current = name; return current === 'Meanings' ? showMeanings() : showExtras(name); };
+  showMeanings();
+  return h('div', {}, segments(['Meanings', 'Similar', 'Forms'], current, pick), panel);
 }
+
+const idiomBody = ({ result, text }) => [
+  result.literal ? h('section', { class: 'band' }, label('Word by word'), punjabi(result.literal)) : '',
+  h('section', {}, label('What it really means'), meaningList({ result, text })),
+  result.use ? h('section', {}, label('Where you can say it'), h('p', {}, result.use)) : ''];
+
+const learnedBody = (entry) => [
+  h('section', { class: 'split word-head' }, h('div', {}, entry.type === 'idiom' ? h('p', { class: 'kind' }, 'Idiom') : '', h('h1', {}, entry.text), punjabi(entry.result.pronunciation, 'say')),
+    speakButton(entry.text, undefined, 'solid', 22)),
+  entry.type === 'idiom' ? idiomBody(entry) : wordBody(entry),
+  entry.fromApp ? '' : h('section', { class: 'field' }, label('Where you heard it'), tagChips(entry.tag, async (tag) => { await updateEntry(entry.id, { tag }); await setLastTag(tag); }))];
+
+const sentenceBody = (entry) => [h('section', { class: 'original' }, h('h1', { class: 'label' }, 'You typed'), punjabi(entry.text)), translationList(entry.result)];
 
 export function entryView(id) {
   const entry = getEntry(id);
@@ -21,26 +84,26 @@ export function entryView(id) {
   async function remove() {
     const removed = await removeEntry(id);
     location.replace('#/history');
-    toast('Deleted', { label: 'Undo', run: async () => { await restoreEntry(removed); window.dispatchEvent(new Event('wordoo:refresh')); } });
+    toast('Deleted', { label: 'Undo', run: async () => { await restoreEntry(removed); refresh(); } });
   }
 
-  // For a word whose explanation came out wrong. Its review progress stays.
+  // Replaces the explanation. The review progress stays.
   const error = errorBox();
   const again = h('button', { type: 'button', class: 'text-button', onclick: () => busy(again, 'Looking it up…', error, async () => {
-    const { word, ...result } = await lookUp(getKey(), entry.text);
-    await updateEntry(id, { result });
+    const { type, result } = await lookUp(getKey(), entry.text);
+    if (!getEntry(id)) return;
+    await updateEntry(id, { type, result });
     toast('Updated');
-    window.dispatchEvent(new Event('wordoo:refresh'));
+    if (again.isConnected) refresh();
   }) }, 'Look up again');
 
   const today = dayKey();
   const saved = `Saved ${inSentence(dayKey(new Date(entry.createdAt)))}.`;
   const next = entry.card ? ` Next review ${inSentence(entry.card.due < today ? today : entry.card.due)}.` : '';
   return [backBar(starButton(entry)), h('main', { class: 'entry' },
-    entry.type === 'word' ? wordBody(entry) : [h('section', { class: 'original' }, h('h1', { class: 'label' }, 'You typed'), punjabi(entry.text)), translationList(entry.result)],
-    h('section', { class: 'field' }, label('Where you heard it'), tagChips(entry.tag, async (tag) => { await updateEntry(id, { tag }); await setLastTag(tag); })),
+    entry.type === 'sentence' ? sentenceBody(entry) : learnedBody(entry),
     h('div', { class: 'split saved' }, h('span', { class: 'saved-note' }, icon('check', 18), saved + next)),
     error,
-    h('div', { class: 'split saved entry-actions' }, entry.type === 'word' ? again : h('span'), h('button', { type: 'button', class: 'text-button danger', onclick: remove }, 'Delete'))),
+    h('div', { class: 'split saved entry-actions' }, entry.type === 'sentence' || entry.fromApp ? h('span') : again, h('button', { type: 'button', class: 'text-button danger', onclick: remove }, 'Delete'))),
   tabBar()];
 }

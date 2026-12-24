@@ -30,7 +30,7 @@ main { flex: 1; padding: 4px 20px 48px; display: flex; flex-direction: column; g
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .muted { color: var(--muted); }
 .muted b { color: var(--ink); }
-.label, .field label, .translate-box label { font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: 0; color: var(--muted); }
+.label, .field label { font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: 0; color: var(--muted); }
 .say { color: var(--green); font-size: 16px; line-height: 25px; font-weight: 600; }
 .meaning { font-size: 19px; line-height: 29px; font-weight: 600; }
 
@@ -91,9 +91,6 @@ input:focus, textarea:focus { outline: 0; border-color: var(--green); box-shadow
 .row a span { font-size: 14px; line-height: 21px; color: var(--muted); }
 .row-tag { margin-left: 10px; font-size: 13px; color: var(--muted); }
 .row .star { margin-right: -10px; }
-.examples li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 0; }
-.examples b, .card-example b { color: var(--green); }
-.examples .icon-button { margin-right: -10px; }
 .translations li { padding: 8px 0 12px; }
 .translations .actions { display: flex; margin-right: -12px; }
 .translations p { font-size: 16px; line-height: 23px; font-weight: 500; }
@@ -134,7 +131,10 @@ input:focus, textarea:focus { outline: 0; border-color: var(--green); box-shadow
 .sheet .split .icon-button { margin-right: -12px; }
 .sheet input { height: 52px; font-size: 18px; font-weight: 600; }
 .sheet input::placeholder { font-weight: 400; }
-.sheet-actions { display: flex; flex-direction: column; gap: 4px; }
+.sheet textarea { padding: 12px 14px; resize: none; font-size: 17px; line-height: 27px; }
+.switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: #e8eeea; }
+.switch button { min-height: 44px; padding: 0; border: 0; border-radius: 9px; background: none; color: var(--muted); font-weight: 500; }
+.switch button[aria-pressed="true"] { background: #fff; color: var(--green); font-weight: 700; }
 @keyframes fade { from { opacity: 0; } }
 @keyframes rise { from { transform: translateY(40px); opacity: 0; } }
 
@@ -150,11 +150,55 @@ input:focus, textarea:focus { outline: 0; border-color: var(--green); box-shadow
 .entry-actions { margin-top: -14px; }
 .text-button.danger { color: var(--red); }
 
-/* Translate */
-.translate-box { padding: 12px 12px 12px 14px; border: 1px solid var(--field); border-radius: 14px; display: flex; flex-direction: column; gap: 6px; }
-.translate-box:focus-within { border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); }
-.translate-box textarea { padding: 0; border: 0; border-radius: 0; box-shadow: none; resize: none; min-height: 56px; max-height: 40dvh; field-sizing: content; font-size: 17px; line-height: 27px; }
-.translate-box .button { align-self: flex-end; }
+/* Meanings, similar words, forms */
+.segments { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-bottom: 1px solid var(--line); }
+.segments button { min-height: 44px; margin-bottom: -1px; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); font-weight: 500; }
+.segments button[aria-pressed="true"] { border-color: var(--green); color: var(--green); font-weight: 700; }
+.number { width: 24px; height: 24px; flex: none; border-radius: 50%; background: var(--mustard); font-size: 13px; line-height: 24px; font-weight: 700; text-align: center; }
+ol { list-style: none; margin: 0; padding: 0; }
+.meanings > li { display: flex; gap: 12px; padding: 14px 0; }
+.meanings > li > div { flex: 1; min-width: 0; }
+.meanings .meaning { font-size: 18px; line-height: 27px; margin-top: -1px; }
+.example { min-height: 34px; display: flex; align-items: center; justify-content: space-between; gap: 6px; color: var(--muted); }
+.example b, .form b { color: var(--green); }
+.example .icon-button { margin-right: -10px; }
+.small { font-size: 14px; line-height: 20px; }
+.panel-content > .muted, .panel-content > .button, .panel-content > .error { margin-top: 14px; }
+.panel-content > .button { width: 100%; }
+.panel-content section { padding-top: 14px; }
+.group-title { display: flex; align-items: center; gap: 8px; }
+.similar { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+.similar > div, .form > div { flex: 1; min-width: 0; }
+.similar strong, .form strong { font-size: 16px; line-height: 23px; }
+.similar .say, .form .say { font-size: 15px; line-height: 23px; }
+.similar p { font-size: 14px; line-height: 20px; color: var(--muted); }
+.form { display: flex; gap: 12px; padding: 12px 0; }
+.form > .label { width: 70px; flex: none; line-height: 24px; }
+.form .icon-button { margin: -4px -10px 0 0; }
+.save-button, .saved-link { min-width: 68px; min-height: 44px; flex: none; padding: 0; border: 0; background: none; color: var(--green); font-size: 14px; font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.kind { color: #6a4b00; font-size: 13px; line-height: 18px; font-weight: 700; }
+.word-head h1 { overflow-wrap: anywhere; }
+
+/* Idioms */
+.idiom-card { padding: 12px 8px 14px 16px; border-radius: 14px; background: #fdf3d6; }
+.idiom-card .label, .idiom-card p, .amber { color: #6a4b00; }
+.idiom-card a { color: var(--ink); font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -.015em; text-decoration: none; }
+.idiom-card .icon-button, .idiom-open .icon-button { color: var(--green); }
+.idiom-card > div:not(.split) { font-size: 16px; line-height: 25px; font-weight: 500; }
+summary { min-height: 58px; padding: 7px 0; display: flex; align-items: center; gap: 10px; list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+summary > div { flex: 1; min-width: 0; }
+summary strong, summary div span { display: block; }
+summary strong { font-size: 16px; line-height: 22px; font-weight: 600; }
+summary div span { font-size: 14px; line-height: 21px; color: var(--muted); }
+summary .icon { color: var(--muted); transition: transform .16s; }
+details[open] summary .icon { transform: rotate(180deg); }
+.idiom-open { margin-bottom: 12px; padding: 8px 8px 4px 14px; border-radius: 12px; background: #fdf3d6; }
+.idiom-open .example { min-height: 40px; color: var(--ink); }
+.idiom-open .example .icon-button { margin-right: 0; }
+.idiom-open .amber { font-size: 14px; line-height: 21px; }
+.idiom-open .save-button, .idiom-open .saved-link { padding-right: 8px; }
+.more-idioms { gap: 8px; }
 
 /* History */
 .search { position: relative; }
@@ -179,8 +223,6 @@ progress::-moz-progress-bar { background: var(--green); }
 .question .hint { color: var(--green); font-weight: 600; }
 .answer { justify-content: center; gap: 20px; animation: flip .2s ease-out; }
 .answer h1 { font-size: 32px; line-height: 38px; letter-spacing: -.025em; overflow-wrap: anywhere; }
-.answer .meaning { margin-bottom: 6px; }
-.card-example { border-top: 1px solid var(--line); padding-top: 18px; }
 .answers .button { min-height: 62px; flex-direction: column; line-height: 21px; }
 .answers small { font-size: 13px; line-height: 18px; font-weight: 500; color: var(--on-green); }
 .answers .outline small { color: var(--muted); }
