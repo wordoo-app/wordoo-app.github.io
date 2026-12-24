@@ -2,7 +2,7 @@ import { h, icon, toast } from '../dom.js';
 import { lookUp, translate } from '../gemini.js';
 import { IDIOMS } from '../idioms.js';
 import { busy, errorBox } from '../parts.js';
-import { addEntry, findLearned, findSentence, getKey, moreIdioms, normal } from '../store.js';
+import { addEntry, findKept, findLearned, getKey, moreIdioms, normal } from '../store.js';
 
 const PUNJABI_OR_HINDI = /[\u0900-\u097F\u0A00-\u0A7F]/;
 
@@ -56,7 +56,7 @@ export function addSheet(close, translating) {
   async function saveSentence() {
     const text = sentence.value.trim();
     if (!text) return sentence.focus();
-    const saved = findSentence(text);
+    const saved = findKept('sentence', text);
     if (saved) return show(saved);
     sentence.blur();
     await busy(submit, 'Translating…', error, async () => {

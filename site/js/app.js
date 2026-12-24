@@ -3,15 +3,17 @@ import { h, toast } from './dom.js';
 import { load } from './store.js';
 import { addSheet } from './views/add.js';
 import { entryView } from './views/entry.js';
+import { grammarView } from './views/grammar.js';
 import { historyView } from './views/history.js';
 import { home } from './views/home.js';
+import { noteView, notesView } from './views/notes.js';
 import { reviewView } from './views/review.js';
 import { idiomsView } from './views/idioms.js';
 import { settingsView } from './views/settings.js';
 
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
-const SCREENS = { '': home, idioms: idiomsView, review: () => reviewView(render), history: historyView, settings: () => settingsView(render), entry: entryView };
+const SCREENS = { '': home, idioms: idiomsView, grammar: grammarView, notes: notesView, note: noteView, review: () => reviewView(render), history: historyView, settings: () => settingsView(render), entry: entryView };
 
 let shown = null; // the screen now under the sheet
 const route = () => location.hash.replace(/^#\/?/, '');

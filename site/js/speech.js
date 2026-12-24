@@ -4,12 +4,12 @@ import { toast } from './dom.js';
 const synth = window.speechSynthesis;
 synth?.getVoices(); // starts loading the voice list
 
-export function speak(text) {
+export function speak(text, rate = 0.92) {
   if (!synth) return toast('This browser cannot read aloud.');
   synth.cancel();
   const speech = new SpeechSynthesisUtterance(text);
   speech.lang = 'en-US';
-  speech.rate = 0.92;
+  speech.rate = rate;
   const voice = synth.getVoices().find((v) => v.lang.replace('_', '-') === 'en-US');
   if (voice) speech.voice = voice;
   speech.onerror = (event) => {

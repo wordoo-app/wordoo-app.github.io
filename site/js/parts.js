@@ -1,4 +1,5 @@
 // Pieces shared by several screens.
+import { dayKey, friendlyDate } from './dates.js';
 import { drawing, h, icon, toast } from './dom.js';
 import { speak } from './speech.js';
 import { findLearned, getEntry, toggleStar } from './store.js';
@@ -12,16 +13,19 @@ export const iconButton = (name, label, onclick, className = '', size = 20) =>
 export const iconLink = (name, label, href) => h('a', { class: 'icon-button', 'aria-label': label, href }, icon(name));
 export const speakButton = (text, label = `Listen to ${text}`, className = '', size = 20) => iconButton('speak', label, () => speak(text), className, size);
 
-export const topBar = () => h('header', { class: 'bar' }, logo(), iconLink('settings', 'Settings', '#/settings'));
+export const topBar = () => h('header', { class: 'bar' }, logo(), h('div', { class: 'bar-right' }, iconLink('notes', 'Notes', '#/notes'), iconLink('settings', 'Settings', '#/settings')));
 export const backBar = (...right) => h('header', { class: 'bar bar-back' },
   iconButton('back', 'Back', () => { if (history.state?.inApp) history.back(); else location.hash = '#/'; }), h('div', { class: 'bar-right' }, right));
+
+// The yellow + that floats above the bottom of the screen.
+export const addButton = (href, name) => h('a', { class: 'add', href, 'aria-label': name }, icon('plus', 26));
 
 export function tabBar(current) {
   const tab = (name, path, iconName) => h('a', { href: path, 'aria-current': name === current ? 'page' : null }, icon(iconName, 21), name);
   return h('nav', { class: 'tabs', 'aria-label': 'Main' },
     tab('Home', '#/', 'home'), tab('Idioms', '#/idioms', 'idioms'),
-    h('a', { class: 'add', href: '#/add', 'aria-label': 'Add or translate' }, icon('plus', 26)),
-    tab('Review', '#/review', 'review'), tab('History', '#/history', 'history'));
+    tab('Grammar', '#/grammar', 'grammar'), tab('Review', '#/review', 'review'), tab('History', '#/history', 'history'),
+    addButton('#/add', 'Add or translate'));
 }
 
 export const punjabi = (text, className = '') => h('div', { lang: 'pa', class: className }, text);
@@ -52,6 +56,19 @@ export function segments(names, selected, onpick) {
     onpick(name);
   } }, name));
   return h('div', { class: 'segments', role: 'group' }, buttons);
+}
+
+export const searchBox = (hint, value, onsearch) => h('div', { class: 'search' }, icon('search', 18),
+  h('input', { type: 'search', 'aria-label': hint, placeholder: hint, value, enterkeyhint: 'search', oninput: (event) => onsearch(event.target.value) }));
+
+// One list for each day, newest first.
+export function byDay(list, row) {
+  const groups = new Map();
+  for (const entry of list) {
+    const day = dayKey(new Date(entry.createdAt));
+    groups.set(day, [...(groups.get(day) ?? []), entry]);
+  }
+  return [...groups].map(([day, items]) => h('section', {}, label(friendlyDate(day)), h('ul', { class: 'list' }, items.map(row))));
 }
 
 export const titleOf = (entry) => (entry.type === 'sentence' ? entry.result.natural : entry.text);
@@ -87,7 +104,8 @@ export function saveButton(text, error, save) {
 // Shows the word in bold inside an example sentence, also "tweaked" for "tweak".
 export function highlight(sentence, word) {
   const safe = word.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const match = sentence.match(new RegExp(`(?<![\\p{L}])${safe}\\p{L}*`, 'iu'));
+  const find = (ending) => sentence.match(new RegExp(`(?<![\\p{L}])${safe}${ending}`, 'iu'));
+  const match = find('(?!\\p{L})') ?? find('\\p{L}*');
   if (!match) return [sentence];
   return [sentence.slice(0, match.index), h('b', {}, match[0]), sentence.slice(match.index + match[0].length)];
 }

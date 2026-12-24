@@ -1,6 +1,5 @@
-import { dayKey, friendlyDate } from '../dates.js';
-import { h, icon } from '../dom.js';
-import { chips, entryRow, label, segments, tabBar, topBar } from '../parts.js';
+import { h } from '../dom.js';
+import { byDay, chips, entryRow, searchBox, segments, tabBar, topBar } from '../parts.js';
 import { ofType } from '../store.js';
 
 const TYPES = { Words: 'word', Translations: 'sentence', Idioms: 'idiom' };
@@ -28,14 +27,9 @@ export function historyView() {
 
   function draw() {
     const all = ofType(TYPES[section]);
-    const groups = new Map();
-    for (const entry of all.filter(matches)) {
-      const day = dayKey(new Date(entry.createdAt));
-      groups.set(day, [...(groups.get(day) ?? []), entry]);
-    }
+    const groups = byDay(all.filter(matches), entryRow);
     count.textContent = `${all.length} saved`;
-    results.replaceChildren(...[...groups].map(([day, list]) => h('section', {}, label(friendlyDate(day)), h('ul', { class: 'list' }, list.map(entryRow)))));
-    if (!groups.size) results.append(h('p', { class: 'muted' }, all.length ? 'No matches. Try another word or filter.' : EMPTY[section]));
+    results.replaceChildren(...(groups.length ? groups : [h('p', { class: 'muted' }, all.length ? 'No matches. Try another word or filter.' : EMPTY[section])]));
   }
 
   function open(name) {
@@ -47,6 +41,6 @@ export function historyView() {
   return [topBar(), h('main', {},
     h('div', { class: 'split' }, h('h1', {}, 'History'), count),
     segments(Object.keys(TYPES), section, open),
-    h('div', { class: 'search' }, icon('search', 18), h('input', { type: 'search', 'aria-label': 'Search', placeholder: 'Search in English or Punjabi', value: search, oninput: (event) => { search = event.target.value; draw(); } })),
+    searchBox('Search in English or Punjabi', search, (value) => { search = value; draw(); }),
     filters, results), tabBar('History')];
 }

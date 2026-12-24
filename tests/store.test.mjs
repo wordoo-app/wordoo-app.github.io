@@ -57,3 +57,20 @@ test('a backup keeps every type, and an old backup still opens', async () => {
   assert.equal(store.getEntry('a').result.meanings.length, 1);
   assert.equal(store.moreIdioms().length, 1);
 });
+
+test('rules and notes are kept, backed up, and never reviewed', async () => {
+  const { RULES } = await import('../site/js/grammar.js');
+  const due = store.dueWords().length;
+  const rule = await store.addEntry({ type: 'rule', text: RULES[0].text, result: { topic: RULES[0].topic, ...RULES[0].result } });
+  const note = await store.addEntry({ type: 'note', text: 'Toy boat, toy boat.', result: { kind: 'Tongue twister' } });
+  assert.equal(rule.card, undefined);
+  assert.equal(store.dueWords().length, due);
+  assert.equal(store.findLearned('Toy boat, toy boat'), undefined);
+  const backup = store.exportData();
+  await store.removeEntry(rule.id);
+  await store.removeEntry(note.id);
+  assert.equal(await store.importData(backup), 2);
+  assert.equal(store.ofType('note')[0].text, note.text);
+  const broken = JSON.stringify({ app: 'wordoo', entries: [{ ...note, id: 'n2', text: 'x', result: { kind: '?' } }, { ...rule, id: 'r2', text: 'y', result: {} }] });
+  assert.equal(await store.importData(broken), 0);
+});

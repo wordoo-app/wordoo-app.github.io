@@ -2,15 +2,16 @@
 // written back to the phone on every change.
 import * as db from './db.js';
 import { dayKey } from './dates.js';
+import { GRAMMAR_TOPICS } from './grammar.js';
 import { TOPICS } from './idioms.js';
 import { EMPTY_STREAK, answer, currentStreak, isDue, newCard, recordReviewDay } from './srs.js';
 
-
+export const NOTE_KINDS = ['Tongue twister', 'Sentence', 'Idea', 'Other'];
 const state = { entries: new Map(), key: '', streak: EMPTY_STREAK, wordOfDay: null, moreIdioms: [] };
 
 // Words saved by the first version had one meaning, written straight in "result".
 function upgrade(entry) {
-  if (entry.type === 'sentence' || entry.result.meanings) return entry;
+  if (entry.type !== 'word' || entry.result.meanings) return entry;
   const { pronunciation, punjabi, meaning, examples } = entry.result;
   return { ...entry, result: { pronunciation, meanings: [{ punjabi, meaning, examples }], oneMeaning: true } };
 }
@@ -30,14 +31,15 @@ export const normal = (text) => text.trim().toLowerCase().replace(/[’‘]/g, "
 
 export const entries = () => [...state.entries.values()].sort((a, b) => b.createdAt - a.createdAt);
 export const ofType = (type) => entries().filter((entry) => entry.type === type);
-// Words and idioms are learned with cards. Sentences are only kept.
+// Words and idioms are learned with cards. Sentences, grammar rules and notes are only kept.
+const LEARNED = ['word', 'idiom'];
 const learned = () => entries().filter((entry) => entry.card);
 export const hasCards = () => learned().length > 0;
 export const getEntry = (id) => state.entries.get(id);
 const find = (list, text) => list.find((entry) => normal(entry.text) === normal(text) || normal(entry.typed ?? '') === normal(text));
-export const findSentence = (text) => find(ofType('sentence'), text);
+export const findKept = (type, text) => find(ofType(type), text);
 export const findLearned = (text) => find(learned(), text);
-const findSame = (entry) => (entry.type === 'sentence' ? findSentence(entry.text) : findLearned(entry.text));
+const findSame = (entry) => (LEARNED.includes(entry.type) ? findLearned(entry.text) : findKept(entry.type, entry.text));
 
 async function save(entry) {
   const saved = { ...entry, updatedAt: Date.now() };
@@ -52,7 +54,7 @@ export async function addEntry({ type, text, typed, result, fromApp = false }) {
   const existing = findSame({ type, text });
   if (existing) return existing;
   const entry = { id: crypto.randomUUID(), type, text, typed, result, fromApp, starred: false, createdAt: Date.now() };
-  if (type !== 'sentence') entry.card = newCard(dayKey());
+  if (LEARNED.includes(type)) entry.card = newCard(dayKey());
   return save(entry);
 }
 
@@ -112,7 +114,7 @@ export async function addMoreIdioms(list) {
 }
 
 // Backup: everything except the Gemini key.
-export const exportData = () => JSON.stringify({ app: 'wordoo', version: 2, savedAt: new Date().toISOString(), entries: entries(), streak: state.streak, moreIdioms: state.moreIdioms });
+export const exportData = () => JSON.stringify({ app: 'wordoo', version: 3, savedAt: new Date().toISOString(), entries: entries(), streak: state.streak, moreIdioms: state.moreIdioms });
 
 const isText = (value) => typeof value === 'string';
 const isDay = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -122,12 +124,17 @@ const isResult = (r) => isText(r?.pronunciation) && isList(r.meanings, isMeaning
 const isExtras = (x) => ['similar', 'opposite', 'forms'].every((name) => isList(x?.[name], (item) => isText(item?.word) && isText(item.punjabi)));
 const isIdiom = (i) => TOPICS.includes(i?.topic) && isText(i.text) && isResult(i.result);
 
+const isRule = (r) => GRAMMAR_TOPICS.includes(r?.topic) && [r.summary, r.wrong, r.right].every(isText)
+  && isList(r.parts, (p) => [p?.title, p?.punjabi, p?.example].every(isText));
+
 // Gives a clean entry, or null if something in it is broken.
 function readEntry(raw) {
   if (!raw || !isText(raw.id) || !isText(raw.text) || !Number.isFinite(raw.createdAt) || !raw.result) return null;
   const e = upgrade({ ...raw, starred: Boolean(raw.starred) });
   if (e.type === 'sentence') return ['natural', 'casual', 'polite'].every((k) => isText(e.result[k])) ? e : null;
-  if (!['word', 'idiom'].includes(e.type) || !isResult(e.result)) return null;
+  if (e.type === 'rule') return isRule(e.result) ? e : null;
+  if (e.type === 'note') return NOTE_KINDS.includes(e.result.kind) ? e : null;
+  if (!LEARNED.includes(e.type) || !isResult(e.result)) return null;
   if (!Number.isInteger(e.card?.step) || e.card.step < 0 || !isDay(e.card.due)) return null;
   if (e.result.extras && !isExtras(e.result.extras)) return { ...e, result: { ...e.result, extras: undefined } };
   return e;

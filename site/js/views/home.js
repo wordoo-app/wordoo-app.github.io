@@ -1,7 +1,7 @@
 import { addDays, dayKey, inSentence, longDate, toDate } from '../dates.js';
 import { h } from '../dom.js';
 import { idiomOfDay } from '../idioms.js';
-import { entryRow, highlight, iconLink, label, logo, punjabi, speakButton, streakRow, tabBar } from '../parts.js';
+import { entryRow, highlight, label, punjabi, speakButton, streakRow, tabBar, topBar } from '../parts.js';
 import { dueWords, entries, hasCards, nextDueDay, streakCount, streakDays, wordOfDay } from '../store.js';
 
 export function weekDays(count = 7) {
@@ -28,7 +28,7 @@ function reviewPanel() {
   const week = weekDays();
   const total = week.filter((d) => d.kind === 'done').length;
   return h('div', { class: 'panel' },
-    h('header', { class: 'bar' }, logo(), iconLink('settings', 'Settings', '#/settings')),
+    topBar(),
     h('div', { class: 'panel-body' },
       h('div', { class: 'split' },
         h('div', {}, h('h1', {}, title), h('p', {}, longDate(today))),
@@ -49,7 +49,8 @@ function idiomPanel() {
 export function home() {
   const word = wordOfDay();
   const [meaning] = word?.result.meanings ?? [];
-  const latest = entries();
+  // Rules and notes have their own screens.
+  const latest = entries().filter((entry) => !['rule', 'note'].includes(entry.type));
   return [reviewPanel(), h('main', { class: 'home' },
     word ? h('section', { class: 'word-of-day' }, label('Word of the day'),
       h('div', { class: 'split' },
