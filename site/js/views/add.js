@@ -1,14 +1,13 @@
 import { h, icon, toast } from '../dom.js';
 import { lookUp, translate } from '../gemini.js';
 import { IDIOMS } from '../idioms.js';
-import { busy, errorBox, label, tagChips } from '../parts.js';
-import { addEntry, findLearned, findSentence, getKey, getLastTag, moreIdioms, normal, setLastTag } from '../store.js';
+import { busy, errorBox } from '../parts.js';
+import { addEntry, findLearned, findSentence, getKey, moreIdioms, normal } from '../store.js';
 
 const PUNJABI_OR_HINDI = /[\u0900-\u097F\u0A00-\u0A7F]/;
 
 // One sheet for both jobs: look up an English word or idiom, or translate a sentence.
 export function addSheet(close, translating) {
-  let tag = getLastTag();
   const error = errorBox();
   const show = (entry) => location.replace(`#/entry/${entry.id}`);
   const finish = (entry) => {
@@ -28,8 +27,7 @@ export function addSheet(close, translating) {
     submit.textContent = on ? 'Translate and save' : 'Look up and save';
     fields.replaceChildren(...(on
       ? [h('div', { class: 'field' }, h('label', { for: 'sentence' }, 'Punjabi or Hinglish'), sentence)]
-      : [h('div', { class: 'field' }, h('label', { for: 'word' }, 'English word or idiom'), word),
-        h('div', { class: 'field' }, label('Where did you hear it?'), tagChips(tag, (picked) => { tag = picked; }))]));
+      : [h('div', { class: 'field' }, h('label', { for: 'word' }, 'English word or idiom'), word)]));
   }
   const modes = ['English word', 'Translate'].map((name, i) => h('button', { type: 'button', onclick: () => {
     if (submit.disabled) return;
@@ -49,10 +47,9 @@ export function addSheet(close, translating) {
     if (saved) { toast('You already saved this one.'); return show(saved); }
     word.blur();
     await busy(submit, 'Looking it up…', error, async () => {
-      await setLastTag(tag);
       const known = [...IDIOMS, ...moreIdioms()].find((idiom) => normal(idiom.text) === normal(typed));
       const found = known ? { type: 'idiom', text: known.text, result: known.result } : await lookUp(getKey(), typed);
-      finish(await addEntry({ ...found, typed, tag }));
+      finish(await addEntry({ ...found, typed }));
     });
   }
 

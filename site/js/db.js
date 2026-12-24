@@ -1,5 +1,5 @@
 // A very small IndexedDB helper. "entries" holds words and sentences,
-// "settings" holds everything else (Gemini key, streak, last tag).
+// "settings" holds everything else (Gemini key, streak, idioms).
 let opening;
 
 function open() {

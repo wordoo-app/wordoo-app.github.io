@@ -1,7 +1,7 @@
 import { dayKey, friendlyDate } from '../dates.js';
 import { h, icon } from '../dom.js';
 import { chips, entryRow, label, segments, tabBar, topBar } from '../parts.js';
-import { TAGS, ofType } from '../store.js';
+import { ofType } from '../store.js';
 
 const TYPES = { Words: 'word', Translations: 'sentence', Idioms: 'idiom' };
 const EMPTY = {
@@ -14,7 +14,7 @@ let filter = 'All';
 let search = '';
 
 function matches(entry) {
-  if (filter === 'Starred' ? !entry.starred : filter !== 'All' && entry.tag !== filter) return false;
+  if (filter === 'Starred' && !entry.starred) return false;
   const query = search.trim().toLowerCase();
   if (!query) return true;
   const { natural, casual, polite, meanings = [] } = entry.result;
@@ -22,7 +22,7 @@ function matches(entry) {
 }
 
 export function historyView() {
-  const filters = h('div', { class: 'scroll-chips' });
+  const filters = chips(['All', 'Starred'], filter, (picked) => { filter = picked; draw(); }, 'Filter');
   const results = h('div', { class: 'stack' });
   const count = h('span', { class: 'muted' });
 
@@ -40,10 +40,6 @@ export function historyView() {
 
   function open(name) {
     section = name;
-    // Only words have a place where they were heard.
-    const options = ['All', 'Starred', ...(name === 'Words' ? TAGS : [])];
-    if (!options.includes(filter)) filter = 'All';
-    filters.replaceChildren(chips(options, filter, (picked) => { filter = picked; draw(); }, 'Filter'));
     draw();
   }
 

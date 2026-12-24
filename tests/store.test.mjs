@@ -30,7 +30,7 @@ await store.load();
 test('words from the first version keep everything', () => {
   const word = store.getEntry('a');
   assert.deepEqual(word.result.meanings, [{ punjabi: 'ਤੇਜ਼', meaning: 'Quick', examples: ['Make it snappy.'] }]);
-  assert.deepEqual([word.card, word.starred, word.tag], [oldWord.card, true, 'Song']);
+  assert.deepEqual([word.card, word.starred], [oldWord.card, true]);
   assert.deepEqual(store.getEntry('b'), oldSentence);
   assert.equal(store.findLearned('Snapy').id, 'a');
 });

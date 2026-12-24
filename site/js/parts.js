@@ -1,7 +1,7 @@
 // Pieces shared by several screens.
 import { drawing, h, icon, toast } from './dom.js';
 import { speak } from './speech.js';
-import { TAGS, findLearned, getEntry, toggleStar } from './store.js';
+import { findLearned, getEntry, toggleStar } from './store.js';
 
 // The "oo" in Wordoo: two linked rings, for two languages.
 const RINGS = `<svg class="rings" aria-hidden="true" viewBox="0 0 87 56"><circle class="ring-a" cx="28" cy="28" r="22.25"/><circle class="ring-b" cx="59" cy="28" r="22.25"/><path class="ring-a" d="M29.94 5.83A22.25 22.25 0 0 1 50.25 28"/></svg>`;
@@ -44,7 +44,6 @@ export function chips(options, selected, onpick, groupLabel) {
   } }, option));
   return h('div', { class: 'chips', role: 'group', 'aria-label': groupLabel }, buttons);
 }
-export const tagChips = (selected, onpick) => chips(TAGS, selected, onpick, 'Where you heard it');
 
 // A row of choices with a line under the chosen one.
 export function segments(names, selected, onpick) {
@@ -59,8 +58,7 @@ export const titleOf = (entry) => (entry.type === 'sentence' ? entry.result.natu
 const subtitleOf = (entry) => (entry.type === 'sentence' ? entry.text : entry.result.meanings.map((m) => m.punjabi).join(' · '));
 export const entryRow = (entry) => h('li', { class: 'row' },
   h('a', { href: `#/entry/${entry.id}` }, h('strong', {}, titleOf(entry)), h('span', { lang: 'pa' }, subtitleOf(entry))),
-  entry.type === 'sentence' ? speakButton(titleOf(entry), 'Listen to this sentence', '', 18)
-    : h('span', { class: 'row-tag' }, entry.fromApp ? '' : entry.tag), starButton(entry));
+  speakButton(titleOf(entry), `Listen to ${titleOf(entry)}`, '', 18), starButton(entry));
 
 export const numberBadge = (n) => h('span', { class: 'number', 'aria-hidden': 'true' }, String(n));
 

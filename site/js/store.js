@@ -5,9 +5,8 @@ import { dayKey } from './dates.js';
 import { TOPICS } from './idioms.js';
 import { EMPTY_STREAK, answer, currentStreak, isDue, newCard, recordReviewDay } from './srs.js';
 
-export const TAGS = ['Song', 'YouTube', 'Claude', 'Person', 'Other'];
 
-const state = { entries: new Map(), key: '', lastTag: 'YouTube', streak: EMPTY_STREAK, wordOfDay: null, moreIdioms: [] };
+const state = { entries: new Map(), key: '', streak: EMPTY_STREAK, wordOfDay: null, moreIdioms: [] };
 
 // Words saved by the first version had one meaning, written straight in "result".
 function upgrade(entry) {
@@ -17,12 +16,11 @@ function upgrade(entry) {
 }
 
 export async function load() {
-  const [entries, key, lastTag, streak, wordOfDay, moreIdioms] = await Promise.all([
-    db.allEntries(), db.getSetting('geminiKey'), db.getSetting('lastTag'), db.getSetting('streak'), db.getSetting('wordOfDay'), db.getSetting('moreIdioms'),
+  const [entries, key, streak, wordOfDay, moreIdioms] = await Promise.all([
+    db.allEntries(), db.getSetting('geminiKey'), db.getSetting('streak'), db.getSetting('wordOfDay'), db.getSetting('moreIdioms'),
   ]);
   state.entries = new Map(entries.map((entry) => [entry.id, upgrade(entry)]));
   state.key = key ?? '';
-  state.lastTag = lastTag ?? 'YouTube';
   state.streak = streak ?? EMPTY_STREAK;
   state.wordOfDay = wordOfDay ?? null;
   state.moreIdioms = moreIdioms ?? [];
@@ -49,11 +47,11 @@ async function save(entry) {
 }
 
 // "fromApp" marks idioms picked from the Idioms screen, not typed by the user.
-export async function addEntry({ type, text, typed, result, tag = 'Other', fromApp = false }) {
+export async function addEntry({ type, text, typed, result, fromApp = false }) {
   // Gemini may fix the spelling to a word that is already saved.
   const existing = findSame({ type, text });
   if (existing) return existing;
-  const entry = { id: crypto.randomUUID(), type, text, typed, result, tag, fromApp, starred: false, createdAt: Date.now() };
+  const entry = { id: crypto.randomUUID(), type, text, typed, result, fromApp, starred: false, createdAt: Date.now() };
   if (type !== 'sentence') entry.card = newCard(dayKey());
   return save(entry);
 }
@@ -74,11 +72,6 @@ export const getKey = () => state.key;
 export async function setKey(key) {
   await (key ? db.setSetting('geminiKey', key) : db.deleteSetting('geminiKey'));
   state.key = key;
-}
-export const getLastTag = () => state.lastTag;
-export async function setLastTag(tag) {
-  state.lastTag = tag;
-  await db.setSetting('lastTag', tag);
 }
 
 // Review
@@ -132,7 +125,7 @@ const isIdiom = (i) => TOPICS.includes(i?.topic) && isText(i.text) && isResult(i
 // Gives a clean entry, or null if something in it is broken.
 function readEntry(raw) {
   if (!raw || !isText(raw.id) || !isText(raw.text) || !Number.isFinite(raw.createdAt) || !raw.result) return null;
-  const e = upgrade({ ...raw, tag: TAGS.includes(raw.tag) ? raw.tag : 'Other', starred: Boolean(raw.starred) });
+  const e = upgrade({ ...raw, starred: Boolean(raw.starred) });
   if (e.type === 'sentence') return ['natural', 'casual', 'polite'].every((k) => isText(e.result[k])) ? e : null;
   if (!['word', 'idiom'].includes(e.type) || !isResult(e.result)) return null;
   if (!Number.isInteger(e.card?.step) || e.card.step < 0 || !isDay(e.card.due)) return null;

@@ -1,8 +1,8 @@
 import { dayKey, inSentence } from '../dates.js';
 import { h, icon, toast } from '../dom.js';
 import { lookUp, wordExtras } from '../gemini.js';
-import { backBar, busy, errorBox, highlight, label, meaningList, numberBadge, punjabi, saveButton, segments, speakButton, starButton, tabBar, tagChips, translationList } from '../parts.js';
-import { addEntry, getEntry, getKey, removeEntry, restoreEntry, setLastTag, updateEntry } from '../store.js';
+import { backBar, busy, errorBox, highlight, label, meaningList, numberBadge, punjabi, saveButton, segments, speakButton, starButton, tabBar, translationList } from '../parts.js';
+import { addEntry, getEntry, getKey, removeEntry, restoreEntry, updateEntry } from '../store.js';
 
 const refresh = () => window.dispatchEvent(new Event('wordoo:refresh'));
 
@@ -12,7 +12,7 @@ function similarPanel(entry) {
   const error = errorBox();
   const row = ({ word, punjabi: inPunjabi, note }) => h('li', { class: 'similar' },
     h('div', {}, h('strong', {}, word), ' ', h('span', { class: 'say', lang: 'pa' }, inPunjabi), h('p', {}, note)),
-    saveButton(word, error, async () => addEntry({ ...await lookUp(getKey(), word), typed: word, tag: entry.tag })));
+    saveButton(word, error, async () => addEntry({ ...await lookUp(getKey(), word), typed: word })));
   // Gemini may give a number that does not exist. Those go with the first meaning.
   const groupOf = (item) => (meanings[item.group - 1] ? item.group - 1 : 0);
   const groups = meanings.map((m, i) => [m, i, similar.filter((item) => groupOf(item) === i)]).filter(([, , items]) => items.length);
@@ -72,8 +72,7 @@ const idiomBody = ({ result, text }) => [
 const learnedBody = (entry) => [
   h('section', { class: 'split word-head' }, h('div', {}, entry.type === 'idiom' ? h('p', { class: 'kind' }, 'Idiom') : '', h('h1', {}, entry.text), punjabi(entry.result.pronunciation, 'say')),
     speakButton(entry.text, undefined, 'solid', 22)),
-  entry.type === 'idiom' ? idiomBody(entry) : wordBody(entry),
-  entry.fromApp ? '' : h('section', { class: 'field' }, label('Where you heard it'), tagChips(entry.tag, async (tag) => { await updateEntry(entry.id, { tag }); await setLastTag(tag); }))];
+  entry.type === 'idiom' ? idiomBody(entry) : wordBody(entry)];
 
 const sentenceBody = (entry) => [h('section', { class: 'original' }, h('h1', { class: 'label' }, 'You typed'), punjabi(entry.text)), translationList(entry.result)];
 

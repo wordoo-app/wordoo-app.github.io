@@ -11,7 +11,7 @@ Save the English words you hear, see them explained in Punjabi, and review them 
 - **Translate:** turn Punjabi or Hinglish into natural, casual and polite American English
 - **Idioms:** 60 built in, a new one each day, and more from Gemini
 - **Review:** daily flashcards that come back after 3, 7, 14 and 30 days
-- **History:** every word, translation and idiom, with search, tags and stars
+- **History:** every word, translation and idiom, with search and stars
 
 ## Privacy
 
