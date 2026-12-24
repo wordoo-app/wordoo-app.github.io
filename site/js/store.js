@@ -48,14 +48,33 @@ async function save(entry) {
   return saved;
 }
 
+// History shows an entry on the day it was added and on every later day it was looked at.
+export const seenTimes = (entry) => [entry.createdAt, ...(entry.seen ?? [])];
+export const isSeenToday = (entry) => seenTimes(entry).some((time) => dayKey(new Date(time)) === dayKey());
+export const markSeen = async (entry) => (isSeenToday(entry) ? entry : updateEntry(entry.id, { seen: [...(entry.seen ?? []), Date.now()] }));
+
 // "fromApp" marks idioms picked from the Idioms screen, not typed by the user.
 export async function addEntry({ type, text, typed, result, fromApp = false }) {
   // Gemini may fix the spelling to a word that is already saved.
   const existing = findSame({ type, text });
-  if (existing) return existing;
+  if (existing) return markSeen(existing);
   const entry = { id: crypto.randomUUID(), type, text, typed, result, fromApp, starred: false, createdAt: Date.now() };
   if (LEARNED.includes(type)) entry.card = newCard(dayKey());
   return save(entry);
+}
+
+// A grammar rule is in History once it was opened, and in My rules once it was saved.
+// "seenOnly" marks the ones that were opened but not saved.
+export const myRules = () => ofType('rule').filter((rule) => !rule.seenOnly);
+const storeRule = ({ text, result }) => addEntry({ type: 'rule', text, result, fromApp: true });
+export async function seeRule(rule) {
+  const isNew = !findKept('rule', rule.text);
+  const entry = await storeRule(rule);
+  return isNew ? updateEntry(entry.id, { seenOnly: true }) : entry;
+}
+export async function keepRule(rule, keep) {
+  const entry = await storeRule(rule);
+  return updateEntry(entry.id, { seenOnly: !keep });
 }
 
 export const updateEntry = (id, changes) => save({ ...state.entries.get(id), ...changes });
@@ -130,7 +149,7 @@ const isRule = (r) => GRAMMAR_TOPICS.includes(r?.topic) && [r.summary, r.wrong, 
 // Gives a clean entry, or null if something in it is broken.
 function readEntry(raw) {
   if (!raw || !isText(raw.id) || !isText(raw.text) || !Number.isFinite(raw.createdAt) || !raw.result) return null;
-  const e = upgrade({ ...raw, starred: Boolean(raw.starred) });
+  const e = upgrade({ ...raw, starred: Boolean(raw.starred), seen: Array.isArray(raw.seen) ? raw.seen.filter(Number.isFinite) : [] });
   if (e.type === 'sentence') return ['natural', 'casual', 'polite'].every((k) => isText(e.result[k])) ? e : null;
   if (e.type === 'rule') return isRule(e.result) ? e : null;
   if (e.type === 'note') return NOTE_KINDS.includes(e.result.kind) ? e : null;

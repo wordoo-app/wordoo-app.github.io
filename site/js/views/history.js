@@ -1,46 +1,47 @@
 import { h } from '../dom.js';
-import { byDay, chips, entryRow, searchBox, segments, tabBar, topBar } from '../parts.js';
-import { ofType } from '../store.js';
+import { byDay, chips, entryRow, searchBox, tabBar, topBar } from '../parts.js';
+import { entries, seenTimes } from '../store.js';
 
-const TYPES = { Words: 'word', Translations: 'sentence', Idioms: 'idiom' };
+const TYPES = { Words: 'word', Idioms: 'idiom', Grammar: 'rule', Translations: 'sentence' };
 const EMPTY = {
+  All: 'Everything you look up or save is kept here, day by day. Tap the + button to start.',
   Words: 'Tap the + button to look up a word. It is saved here.',
+  Idioms: 'Look up an idiom with the + button, or open one in Idioms and tap “Save to today”.',
+  Grammar: 'Open a rule in the Grammar tab. It comes here by itself.',
   Translations: 'Tap the + button and choose Translate. Your sentences are saved here.',
-  Idioms: 'Save an idiom from the Idioms tab, or add one with the + button.',
+  Starred: 'Tap the star next to anything you want to find quickly.',
 };
-let section = 'Words';
 let filter = 'All';
 let search = '';
 
-function matches(entry) {
-  if (filter === 'Starred' && !entry.starred) return false;
+function isListed(entry) {
+  if (filter === 'Starred') return entry.starred;
+  return filter === 'All' || entry.type === TYPES[filter];
+}
+
+function matches({ text, result }) {
   const query = search.trim().toLowerCase();
-  if (!query) return true;
-  const { natural, casual, polite, meanings = [] } = entry.result;
-  return [entry.text, natural, casual, polite, ...meanings.flatMap((m) => [m.punjabi, m.meaning])].some((text) => text?.toLowerCase().includes(query));
+  const { natural, casual, polite, summary, meanings = [], parts = [] } = result;
+  return [text, natural, casual, polite, summary, ...[...meanings, ...parts].flatMap((m) => [m.punjabi, m.meaning, m.title])].some((value) => value?.toLowerCase().includes(query));
 }
 
 export function historyView() {
-  const filters = chips(['All', 'Starred'], filter, (picked) => { filter = picked; draw(); }, 'Filter');
   const results = h('div', { class: 'stack' });
   const count = h('span', { class: 'muted' });
 
   function draw() {
-    const all = ofType(TYPES[section]);
-    const groups = byDay(all.filter(matches), entryRow);
-    count.textContent = `${all.length} saved`;
-    results.replaceChildren(...(groups.length ? groups : [h('p', { class: 'muted' }, all.length ? 'No matches. Try another word or filter.' : EMPTY[section])]));
+    // Notes have their own history inside Notes.
+    const listed = entries().filter((entry) => entry.type !== 'note' && isListed(entry));
+    const mixed = ['All', 'Starred'].includes(filter);
+    const groups = byDay(listed.filter(matches), (entry) => entryRow(entry, mixed), seenTimes);
+    count.textContent = `${listed.length} ${listed.length === 1 ? 'item' : 'items'}`;
+    results.replaceChildren(...(groups.length ? groups : [h('p', { class: 'muted' }, listed.length ? 'No matches. Try another word or filter.' : EMPTY[filter])]));
   }
 
-  function open(name) {
-    section = name;
-    draw();
-  }
-
-  open(section);
+  draw();
   return [topBar(), h('main', {},
     h('div', { class: 'split' }, h('h1', {}, 'History'), count),
-    segments(Object.keys(TYPES), section, open),
     searchBox('Search in English or Punjabi', search, (value) => { search = value; draw(); }),
-    filters, results), tabBar('History')];
+    h('div', { class: 'scroll-chips' }, chips(['All', ...Object.keys(TYPES), 'Starred'], filter, (picked) => { filter = picked; draw(); }, 'Filter')),
+    results), tabBar('History')];
 }

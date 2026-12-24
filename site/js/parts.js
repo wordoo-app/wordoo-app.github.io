@@ -2,7 +2,7 @@
 import { dayKey, friendlyDate } from './dates.js';
 import { drawing, h, icon, toast } from './dom.js';
 import { speak } from './speech.js';
-import { findLearned, getEntry, toggleStar } from './store.js';
+import { findLearned, getEntry, isSeenToday, toggleStar } from './store.js';
 
 // The "oo" in Wordoo: two linked rings, for two languages.
 const RINGS = `<svg class="rings" aria-hidden="true" viewBox="0 0 87 56"><circle class="ring-a" cx="28" cy="28" r="22.25"/><circle class="ring-b" cx="59" cy="28" r="22.25"/><path class="ring-a" d="M29.94 5.83A22.25 22.25 0 0 1 50.25 28"/></svg>`;
@@ -61,21 +61,26 @@ export function segments(names, selected, onpick) {
 export const searchBox = (hint, value, onsearch) => h('div', { class: 'search' }, icon('search', 18),
   h('input', { type: 'search', 'aria-label': hint, placeholder: hint, value, enterkeyhint: 'search', oninput: (event) => onsearch(event.target.value) }));
 
-// One list for each day, newest first.
-export function byDay(list, row) {
+// One list for each day, newest first. An entry with several times is shown on each of those days.
+export function byDay(list, row, timesOf = (entry) => [entry.createdAt]) {
   const groups = new Map();
-  for (const entry of list) {
-    const day = dayKey(new Date(entry.createdAt));
+  const visits = list.flatMap((entry) => timesOf(entry).map((time) => ({ entry, time }))).sort((a, b) => b.time - a.time);
+  for (const { entry, time } of visits) {
+    const day = dayKey(new Date(time));
     groups.set(day, [...(groups.get(day) ?? []), entry]);
   }
-  return [...groups].map(([day, items]) => h('section', {}, label(friendlyDate(day)), h('ul', { class: 'list' }, items.map(row))));
+  return [...groups].map(([day, items]) => h('section', {}, label(friendlyDate(day)), h('ul', { class: 'list' }, items.map((entry) => row(entry)))));
 }
 
 export const titleOf = (entry) => (entry.type === 'sentence' ? entry.result.natural : entry.text);
-const subtitleOf = (entry) => (entry.type === 'sentence' ? entry.text : entry.result.meanings.map((m) => m.punjabi).join(' · '));
-export const entryRow = (entry) => h('li', { class: 'row' },
-  h('a', { href: `#/entry/${entry.id}` }, h('strong', {}, titleOf(entry)), h('span', { lang: 'pa' }, subtitleOf(entry))),
-  speakButton(titleOf(entry), `Listen to ${titleOf(entry)}`, '', 18), starButton(entry));
+function subtitleOf({ type, text, result }) {
+  if (type === 'sentence') return text;
+  return type === 'rule' ? result.summary : result.meanings.map((m) => m.punjabi).join(' · ');
+}
+const KINDS = { word: 'Word', idiom: 'Idiom', rule: 'Grammar', sentence: 'Translation' };
+export const entryRow = (entry, showKind = false) => h('li', { class: 'row' },
+  h('a', { href: `#/entry/${entry.id}` }, h('strong', {}, titleOf(entry)), h('span', {}, showKind ? `${KINDS[entry.type]} · ` : '', h('bdi', { lang: 'pa' }, subtitleOf(entry)))),
+  speakButton(titleOf(entry).replace(/ \/ /g, ', '), `Listen to ${titleOf(entry)}`, '', 18), starButton(entry));
 
 export const numberBadge = (n) => h('span', { class: 'number', 'aria-hidden': 'true' }, String(n));
 
@@ -100,6 +105,22 @@ export function saveButton(text, error, save) {
   return button;
 }
 
+// For idioms from the list: puts one in today's History, and in the daily review.
+export function todayButton(text, error, save) {
+  const done = (entry) => h('a', { class: 'saved-link', href: `#/entry/${entry.id}` }, icon('check', 16), 'In today’s list');
+  const entry = findLearned(text);
+  if (entry && isSeenToday(entry)) return done(entry);
+  const button = h('button', { type: 'button', class: 'save-button', 'aria-label': `Save ${text} to today`, onclick: () => busy(button, 'Saving…', error, async () => {
+    button.replaceWith(done(await save()));
+    toast('Saved in History, under Today');
+  }) }, '+ Save to today');
+  return button;
+}
+
+// What a grammar rule says: when to use it, examples and a common mistake.
+export const ruleBody = ({ parts, wrong, right }) => [
+  parts.map((part) => h('div', { class: 'rule-part' }, h('strong', {}, part.title), h('span', { class: 'say', lang: 'pa' }, part.punjabi), exampleLine(part.example, part.title))),
+  label('Common mistake'), h('p', { class: 'wrong' }, wrong), h('p', { class: 'right' }, icon('check', 16), right)];
 
 // Shows the word in bold inside an example sentence, also "tweaked" for "tweak".
 export function highlight(sentence, word) {

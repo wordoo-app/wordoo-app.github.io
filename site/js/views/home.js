@@ -59,8 +59,8 @@ export function home() {
       punjabi(word.result.meanings.map((m) => m.punjabi).join(' · '), 'meaning'),
       meaning.examples[0] ? h('p', { class: 'muted' }, highlight(meaning.examples[0], word.text)) : '') : '',
     latest.length ? idiomPanel() : '',
-    latest.length ? h('section', {}, h('div', { class: 'split' }, label('Added lately'), h('a', { class: 'small-link', href: '#/history' }, `See all ${latest.length}`)),
-      h('ul', { class: 'list' }, latest.slice(0, 3).map(entryRow)))
+    latest.length ? h('section', {}, h('div', { class: 'split' }, label('Added lately'), h('a', { class: 'small-link', href: '#/history' }, 'See all')),
+      h('ul', { class: 'list' }, latest.slice(0, 3).map((entry) => entryRow(entry))))
       : h('section', { class: 'empty' }, h('h2', {}, 'Heard a new word?'), h('p', {}, 'Tap the + button and type it. Wordoo explains it in Punjabi, saves it, and brings it back until you remember it.')),
     latest.length ? '' : idiomPanel()),
   tabBar('Home')];

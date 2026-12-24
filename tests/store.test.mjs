@@ -74,3 +74,29 @@ test('rules and notes are kept, backed up, and never reviewed', async () => {
   const broken = JSON.stringify({ app: 'wordoo', entries: [{ ...note, id: 'n2', text: 'x', result: { kind: '?' } }, { ...rule, id: 'r2', text: 'y', result: {} }] });
   assert.equal(await store.importData(broken), 0);
 });
+
+test('history remembers each day something was looked at', async () => {
+  const { RULES } = await import('../site/js/grammar.js');
+  const rule = RULES[1];
+  const seen = await store.seeRule(rule);
+  assert.equal(seen.seenOnly, true);
+  assert.ok(!store.myRules().some((r) => r.id === seen.id));
+  assert.equal((await store.keepRule(rule, true)).id, seen.id);
+  assert.ok(store.myRules().some((r) => r.id === seen.id));
+  await store.seeRule(rule);
+  assert.equal(store.getEntry(seen.id).seenOnly, false);
+  assert.equal(store.seenTimes(store.getEntry(seen.id)).length, 1);
+
+  // Something added long ago and looked up again today is shown on both days, once each.
+  const before = store.getEntry('a');
+  assert.ok(!store.isSeenToday(before));
+  await store.addEntry({ type: 'word', text: 'snappy', result: before.result });
+  await store.addEntry({ type: 'word', text: 'snappy', result: before.result });
+  assert.equal(store.seenTimes(store.getEntry('a')).length, 2);
+  assert.deepEqual(store.getEntry('a').card, before.card);
+
+  const backup = store.exportData();
+  await store.removeEntry('a');
+  await store.importData(backup);
+  assert.equal(store.seenTimes(store.getEntry('a')).length, 2);
+});

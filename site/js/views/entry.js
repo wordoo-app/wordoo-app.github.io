@@ -1,7 +1,7 @@
 import { dayKey, inSentence } from '../dates.js';
 import { h, icon, toast } from '../dom.js';
 import { lookUp, wordExtras } from '../gemini.js';
-import { backBar, busy, errorBox, highlight, label, meaningList, numberBadge, punjabi, saveButton, segments, speakButton, starButton, tabBar, translationList } from '../parts.js';
+import { backBar, busy, errorBox, highlight, label, meaningList, numberBadge, punjabi, ruleBody, saveButton, segments, speakButton, starButton, tabBar, translationList } from '../parts.js';
 import { addEntry, getEntry, getKey, removeEntry, restoreEntry, updateEntry } from '../store.js';
 
 const refresh = () => window.dispatchEvent(new Event('wordoo:refresh'));
@@ -74,11 +74,17 @@ const learnedBody = (entry) => [
     speakButton(entry.text, undefined, 'solid', 22)),
   entry.type === 'idiom' ? idiomBody(entry) : wordBody(entry)];
 
+const ruleView = ({ text, result }) => [
+  h('section', { class: 'word-head' }, h('p', { class: 'kind' }, 'Grammar'), h('h1', {}, text), punjabi(result.summary, 'say')),
+  h('section', { class: 'rule-open' }, ruleBody(result))];
+
 const sentenceBody = (entry) => [h('section', { class: 'original' }, h('h1', { class: 'label' }, 'You typed'), punjabi(entry.text)), translationList(entry.result)];
+
+const BODY = { word: learnedBody, idiom: learnedBody, sentence: sentenceBody, rule: ruleView };
 
 export function entryView(id) {
   const entry = getEntry(id);
-  if (!entry) return [backBar(), h('main', {}, h('h1', {}, 'Not found'), h('p', {}, 'This word is not on this phone.')), tabBar()];
+  if (!entry || !BODY[entry.type]) return [backBar(), h('main', {}, h('h1', {}, 'Not found'), h('p', {}, 'This word is not on this phone.')), tabBar()];
 
   async function remove() {
     const removed = await removeEntry(id);
@@ -97,12 +103,12 @@ export function entryView(id) {
   }) }, 'Look up again');
 
   const today = dayKey();
-  const saved = `Saved ${inSentence(dayKey(new Date(entry.createdAt)))}.`;
+  const saved = `${entry.seenOnly ? 'Seen' : 'Saved'} ${inSentence(dayKey(new Date(entry.createdAt)))}.`;
   const next = entry.card ? ` Next review ${inSentence(entry.card.due < today ? today : entry.card.due)}.` : '';
   return [backBar(starButton(entry)), h('main', { class: 'entry' },
-    entry.type === 'sentence' ? sentenceBody(entry) : learnedBody(entry),
+    BODY[entry.type](entry),
     h('div', { class: 'split saved' }, h('span', { class: 'saved-note' }, icon('check', 18), saved + next)),
     error,
-    h('div', { class: 'split saved entry-actions' }, entry.type === 'sentence' || entry.fromApp ? h('span') : again, h('button', { type: 'button', class: 'text-button danger', onclick: remove }, 'Delete'))),
+    h('div', { class: 'split saved entry-actions' }, entry.card && !entry.fromApp ? again : h('span'), h('button', { type: 'button', class: 'text-button danger', onclick: remove }, 'Delete'))),
   tabBar()];
 }

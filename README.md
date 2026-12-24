@@ -13,7 +13,7 @@ Save the English words you hear, see them explained in Punjabi, and review them 
 - **Grammar:** 40 common rules explained in Punjabi, with search, and Gemini for the rest
 - **Notes:** a place for tongue twisters, sentences and ideas
 - **Review:** daily flashcards that come back after 3, 7, 14 and 30 days
-- **History:** every word, translation and idiom, with search and stars
+- **History:** everything you looked at, day by day, with search and stars
 
 ## Privacy
 

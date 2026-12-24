@@ -2,7 +2,7 @@ import { dayKey } from '../dates.js';
 import { h, icon, toast } from '../dom.js';
 import { newIdioms } from '../gemini.js';
 import { IDIOMS, TOPICS, idiomOfDay } from '../idioms.js';
-import { busy, chips, errorBox, exampleLine, label, punjabi, saveButton, speakButton, tabBar, topBar } from '../parts.js';
+import { busy, chips, errorBox, exampleLine, label, punjabi, speakButton, tabBar, todayButton, topBar } from '../parts.js';
 import { addEntry, addMoreIdioms, findLearned, getKey, moreIdioms, normal, ofType } from '../store.js';
 
 let filter = 'All';
@@ -24,7 +24,7 @@ function idiomRow({ topic, text, result }, open, onsave) {
     result.literal ? h('p', { class: 'amber' }, 'Word by word: ', h('span', { lang: 'pa' }, result.literal)) : '',
     result.meanings.flatMap((m) => m.examples).slice(0, 3).map((example) => exampleLine(example, text)),
     error,
-    h('div', { class: 'split amber' }, h('span', {}, result.use ?? topic ?? ''), saveButton(text, error, save)))));
+    h('div', { class: 'split amber' }, h('span', {}, result.use ?? topic ?? ''), todayButton(text, error, save)))));
 }
 
 export function idiomsView() {
@@ -50,7 +50,7 @@ export function idiomsView() {
         ...TOPICS.map((topic) => group(topic, suggested.filter((idiom) => idiom.topic === topic && idiom.text !== today.text && !freshNames.has(idiom.text))))];
     }
     const shown = groups.filter(Boolean);
-    results.replaceChildren(...(shown.length ? shown : [h('p', { class: 'muted' }, filter === 'Saved' ? 'Open an idiom and tap “Save”. It joins your daily review.' : 'Heard an idiom? Tap the + button and type it.')]));
+    results.replaceChildren(...(shown.length ? shown : [h('p', { class: 'muted' }, filter === 'Saved' ? 'Open an idiom and tap “Save to today”. It joins your daily review.' : 'Heard an idiom? Tap the + button and type it.')]));
   }
 
   const more = h('button', { type: 'button', class: 'button outline', onclick: () => busy(more, 'Asking Gemini…', error, async () => {
