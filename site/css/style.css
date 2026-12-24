@@ -147,7 +147,8 @@ input:focus, textarea:focus { outline: 0; border-color: var(--green); box-shadow
 .saved { font-size: 14px; line-height: 20px; color: var(--muted); }
 .saved-note { display: flex; align-items: center; gap: 8px; }
 .saved-note .icon { color: var(--green); stroke-width: 2.2; }
-.saved .text-button { color: var(--red); padding: 0 4px; }
+.entry-actions { margin-top: -14px; }
+.text-button.danger { color: var(--red); }
 
 /* Translate */
 .translate-box { padding: 12px 12px 12px 14px; border: 1px solid var(--field); border-radius: 14px; display: flex; flex-direction: column; gap: 6px; }
