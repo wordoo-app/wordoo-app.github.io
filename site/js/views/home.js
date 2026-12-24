@@ -1,0 +1,54 @@
+import { addDays, dayKey, inSentence, longDate, toDate } from '../dates.js';
+import { h } from '../dom.js';
+import { entryRow, highlight, iconLink, label, logo, punjabi, speakButton, streakRow, tabBar } from '../parts.js';
+import { dueWords, entries, nextDueDay, streakCount, streakDays, wordOfDay, words } from '../store.js';
+
+export function weekDays(count = 7) {
+  const today = dayKey();
+  const done = streakDays();
+  return Array.from({ length: count }, (_, i) => {
+    const day = addDays(today, i - count + 1);
+    return { letter: toDate(day).toLocaleDateString('en-US', { weekday: 'narrow' }), kind: done[day] ?? (day === today ? 'today' : 'none') };
+  });
+}
+
+function reviewPanel() {
+  const today = dayKey();
+  const due = dueWords().length;
+  const streak = streakCount();
+  const doneToday = streakDays()[today] === 'done';
+  let title = 'Add your first word';
+  if (due) title = `${due} ${due === 1 ? 'word' : 'words'} to review`;
+  else if (words().length) title = doneToday ? 'All done for today' : 'Nothing to review today';
+  let hint = 'Review a word to start a streak';
+  if (doneToday) hint = 'Today is done';
+  else if (due && streak) hint = `Review today to make it ${streak + 1}`;
+  else if (nextDueDay() && !due) hint = `Next review ${inSentence(nextDueDay())}`;
+  const week = weekDays();
+  const total = week.filter((d) => d.kind === 'done').length;
+  return h('div', { class: 'panel' },
+    h('header', { class: 'bar' }, logo(), iconLink('settings', 'Settings', '#/settings')),
+    h('div', { class: 'panel-body' },
+      h('div', { class: 'split' },
+        h('div', {}, h('h1', {}, title), h('p', {}, longDate(today))),
+        due ? h('a', { class: 'button light', href: '#/review' }, 'Start') : ''),
+      h('div', { class: 'split panel-streak' },
+        h('p', {}, h('strong', {}, streak ? `${streak}-day streak` : 'No streak yet'), h('br'), hint),
+        streakRow(week, 1, `${total} review days in the last 7 days`))));
+}
+
+export function home() {
+  const word = wordOfDay();
+  const latest = entries();
+  return [reviewPanel(), h('main', { class: 'home' },
+    word ? h('section', { class: 'word-of-day' }, label('Word of the day'),
+      h('div', { class: 'split' },
+        h('a', { href: `#/entry/${word.id}`, class: 'headline' }, h('strong', {}, word.text), punjabi(word.result.pronunciation, 'say')),
+        speakButton(word.text, undefined, 'soft')),
+      punjabi(word.result.punjabi, 'meaning'),
+      word.result.examples[0] ? h('p', { class: 'muted' }, highlight(word.result.examples[0], word.text)) : '') : '',
+    latest.length ? h('section', {}, h('div', { class: 'split' }, label('Added lately'), h('a', { class: 'small-link', href: '#/history' }, `See all ${latest.length}`)),
+      h('ul', { class: 'list' }, latest.slice(0, 4).map(entryRow)))
+      : h('section', { class: 'empty' }, h('h2', {}, 'Heard a new word?'), h('p', {}, 'Tap the + button and type it. Wordoo explains it in Punjabi, saves it, and brings it back until you remember it.'))),
+  tabBar('Home')];
+}

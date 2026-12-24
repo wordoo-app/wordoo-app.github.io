@@ -1,0 +1,9 @@
+{
+  "name": "wordoo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes serve site",
+    "test": "node --test tests/*.test.mjs"
+  }
+}
