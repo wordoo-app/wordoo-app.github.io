@@ -46,10 +46,11 @@ function dayRow(name, { text, result }) {
 }
 
 export function home() {
-  // Rules and notes have their own screens.
-  const latest = entries().filter((entry) => !['rule', 'note'].includes(entry.type));
+  // Rules, notes and own texts have their own screens.
+  const latest = entries().filter((entry) => !['rule', 'note', 'text'].includes(entry.type));
   return [reviewPanel(), h('main', { class: 'home' },
     h('ul', { class: 'list day-list' }, dayRow('Word of the day', itemOfDay('words')), dayRow('Idiom of the day', itemOfDay('idioms'))),
+    h('section', { class: 'band-card split' }, h('div', {}, h('h2', {}, 'Test yourself'), h('p', { class: 'muted' }, 'As many times as you like')), h('a', { class: 'button outline', href: '#/test' }, 'Open')),
     latest.length ? h('section', {}, h('div', { class: 'split' }, label('Added lately'), h('a', { class: 'small-link', href: '#/history' }, 'See all')),
       h('ul', { class: 'list' }, latest.slice(0, 3).map((entry) => entryRow(entry))))
       : h('section', { class: 'empty' }, h('h2', {}, 'Heard a new word?'), h('p', {}, 'Tap the + button and type it. Wordoo explains it in Punjabi, saves it, and brings it back until you remember it.'))),

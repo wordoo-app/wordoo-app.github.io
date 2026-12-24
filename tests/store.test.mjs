@@ -123,3 +123,21 @@ test('each day has its own five, and none is skipped', async () => {
     assert.equal(backup.daily.words, 20);
   } finally { globalThis.Date = RealDate; }
 });
+
+test('tests remember what was right and wrong, and are in the backup', async () => {
+  const first = await store.startTest();
+  assert.ok(first.length > 0);
+  assert.ok(first.every((entry) => ['word', 'idiom', 'rule'].includes(entry.type)));
+  const before = store.testProgress().done;
+  await store.recordTest(first[0].id, true);
+  assert.equal(store.testProgress().done, before + 1);
+  if (first[1]) assert.equal((await store.recordTest(first[1].id, false)).test.need, 2);
+  const mistake = { wrong: 'I go', right: 'I went', rule: 'Past tense', why: 'ਕੱਲ੍ਹ' };
+  await store.addText('I go.', { corrected: 'I went.', mistakes: [mistake] });
+  const backup = JSON.parse(store.exportData());
+  assert.equal(backup.tests.count, 1);
+  assert.ok(backup.entries.find((entry) => entry.id === first[0].id).test);
+  const copy = { ...backup.entries.find((entry) => entry.type === 'text'), id: 'copy', text: 'I go now.' };
+  backup.entries = [copy, { ...copy, id: 'bad', text: 'x', result: { corrected: 'x' } }];
+  assert.equal(await store.importData(JSON.stringify(backup)), 1);
+});

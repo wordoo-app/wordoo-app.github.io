@@ -2,13 +2,14 @@ import { h } from '../dom.js';
 import { byDay, chips, entryRow, searchBox, tabBar, topBar } from '../parts.js';
 import { entries, seenTimes } from '../store.js';
 
-const TYPES = { Words: 'word', Idioms: 'idiom', Grammar: 'rule', Translations: 'sentence' };
+const TYPES = { Words: 'word', Idioms: 'idiom', Grammar: 'rule', Translations: 'sentence', 'My texts': 'text' };
 const EMPTY = {
   All: 'Everything you look up or save is kept here, day by day. Tap the + button to start.',
   Words: 'Look up a word with the + button, or save one from Vocabulary.',
   Idioms: 'Look up an idiom with the + button, or open one in Idioms and tap “Save to today”.',
   Grammar: 'Open a rule in the Grammar tab. It comes here by itself.',
   Translations: 'Tap the + button and choose Translate. Your sentences are saved here.',
+  'My texts': 'Write or speak your own text in Test yourself on Home. It is saved here with its corrections.',
   Starred: 'Tap the star next to anything you want to find quickly.',
 };
 let filter = 'All';
@@ -21,8 +22,8 @@ function isListed(entry) {
 
 function matches({ text, result }) {
   const query = search.trim().toLowerCase();
-  const { natural, casual, polite, summary, meanings = [], parts = [] } = result;
-  return [text, natural, casual, polite, summary, ...[...meanings, ...parts].flatMap((m) => [m.punjabi, m.meaning, m.title])].some((value) => value?.toLowerCase().includes(query));
+  const { natural, casual, polite, summary, corrected, meanings = [], parts = [] } = result;
+  return [text, corrected, natural, casual, polite, summary, ...[...meanings, ...parts].flatMap((m) => [m.punjabi, m.meaning, m.title])].some((value) => value?.toLowerCase().includes(query));
 }
 
 export function historyView() {

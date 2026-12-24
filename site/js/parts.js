@@ -1,5 +1,6 @@
 // Pieces shared by several screens.
 import { dayKey, friendlyDate } from './dates.js';
+import { compare } from './diff.js';
 import { drawing, h, icon, toast } from './dom.js';
 import { speak } from './speech.js';
 import { findLearned, getEntry, isSeenToday, toggleStar } from './store.js';
@@ -72,12 +73,15 @@ export function byDay(list, row, timesOf = (entry) => [entry.createdAt]) {
   return [...groups].map(([day, items]) => h('section', {}, label(friendlyDate(day)), h('ul', { class: 'list' }, items.map((entry) => row(entry)))));
 }
 
-export const titleOf = (entry) => (entry.type === 'sentence' ? entry.result.natural : entry.text);
+const OTHER_TITLES = { sentence: 'natural', text: 'corrected' };
+export const titleOf = ({ type, text, result }) => result[OTHER_TITLES[type]] ?? text;
+const thingsToFix = (count) => (count ? `${count} ${count === 1 ? 'thing' : 'things'} to fix` : 'No mistakes');
 function subtitleOf({ type, text, result }) {
   if (type === 'sentence') return text;
+  if (type === 'text') return thingsToFix(result.mistakes.length);
   return type === 'rule' ? result.summary : result.meanings.map((m) => m.punjabi).join(' · ');
 }
-const KINDS = { word: 'Word', idiom: 'Idiom', rule: 'Grammar', sentence: 'Translation' };
+const KINDS = { word: 'Word', idiom: 'Idiom', rule: 'Grammar', sentence: 'Translation', text: 'My text' };
 export const entryRow = (entry, showKind = false) => h('li', { class: 'row' },
   h('a', { href: `#/entry/${entry.id}` }, h('strong', {}, titleOf(entry)), h('span', {}, showKind ? `${KINDS[entry.type]} · ` : '', h('bdi', { lang: 'pa' }, subtitleOf(entry)))),
   speakButton(titleOf(entry).replace(/ \/ /g, ', '), `Listen to ${titleOf(entry)}`, '', 18), starButton(entry));
@@ -130,6 +134,17 @@ export function highlight(sentence, word) {
   if (!match) return [sentence];
   return [sentence.slice(0, match.index), h('b', {}, match[0]), sentence.slice(match.index + match[0].length)];
 }
+
+// One side (0: before, 1: after) of a corrected text, with the changed words marked.
+export const changedText = (before, after, side, tag) => compare(before, after)[side].map(({ text, changed }) => (changed ? h(tag, {}, text) : text));
+
+// The user's own text: every mistake with its reason, then the whole text written the right way.
+export const correctedText = ({ text, result: { corrected, mistakes } }) => [
+  h('section', {}, label('You wrote'), h('p', { class: 'own' }, mistakes.length ? changedText(text, corrected, 0, 'u') : text)),
+  mistakes.length ? h('section', {}, h('h2', { class: 'part-title' }, thingsToFix(mistakes.length)), h('ol', { class: 'list meanings' }, mistakes.map((m, i) => h('li', {}, numberBadge(i + 1),
+    h('div', {}, h('p', { class: 'change' }, h('s', {}, m.wrong), ' ', h('b', {}, m.right)), h('p', { class: 'label' }, m.rule), punjabi(m.why)))))) : '',
+  h('section', { class: 'right-way' }, h('div', { class: 'split' }, h('h2', { class: 'part-title' }, mistakes.length ? 'The right way to write it' : 'No mistakes. Well done!'), speakButton(corrected, 'Listen to the whole text', 'green')),
+    h('p', { class: 'own' }, mistakes.length ? changedText(text, corrected, 1, 'b') : corrected))];
 
 export const translationList = (result) => h('ul', { class: 'list translations' },
   ['natural', 'casual', 'polite'].map((tone) => {

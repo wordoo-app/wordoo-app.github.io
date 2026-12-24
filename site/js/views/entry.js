@@ -1,7 +1,7 @@
 import { dayKey, inSentence } from '../dates.js';
 import { h, icon, toast } from '../dom.js';
 import { lookUp, wordExtras } from '../gemini.js';
-import { backBar, busy, errorBox, highlight, label, meaningList, numberBadge, punjabi, ruleBody, saveButton, segments, speakButton, starButton, tabBar, translationList } from '../parts.js';
+import { backBar, busy, correctedText, errorBox, highlight, label, meaningList, numberBadge, punjabi, ruleBody, saveButton, segments, speakButton, starButton, tabBar, translationList } from '../parts.js';
 import { addEntry, getEntry, getKey, removeEntry, restoreEntry, updateEntry } from '../store.js';
 
 const refresh = () => window.dispatchEvent(new Event('wordoo:refresh'));
@@ -81,7 +81,9 @@ const ruleView = ({ text, result }) => [
 
 const sentenceBody = (entry) => [h('section', { class: 'original' }, h('h1', { class: 'label' }, 'You typed'), punjabi(entry.text)), translationList(entry.result)];
 
-const BODY = { word: learnedBody, idiom: learnedBody, sentence: sentenceBody, rule: ruleView };
+const textBody = (entry) => [h('h1', {}, 'Your text'), correctedText(entry), h('a', { class: 'button outline', href: `#/test/${entry.id}` }, 'Write it again')];
+
+const BODY = { text: textBody, word: learnedBody, idiom: learnedBody, sentence: sentenceBody, rule: ruleView };
 
 export function entryView(id) {
   const entry = getEntry(id);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { explainRule, isGurmukhi, lookUp, newIdioms, newWords, wordExtras } from '../site/js/gemini.js';
+import { checkAnswer, correctText, explainRule, hear, isGurmukhi, lookUp, newIdioms, newWords, wordExtras } from '../site/js/gemini.js';
 
 Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, configurable: true });
 const say = 'ਵਿੰਗ ਇਟ';
@@ -104,4 +104,27 @@ test('a grammar rule is read, and Hindi letters are refused', async () => {
   assert.equal(text, 'ought to');
   assert.equal(result.summary, rule.summary);
   assert.equal(asked, 2);
+});
+
+test('sentences are checked by the smarter model, and a reason in Hindi letters is refused', async () => {
+  const models = [];
+  const wrong = { meaningRight: true, sentences: [{ right: false, corrected: 'My day is hectic.', why: 'ਬੰਦੇ ਲਈ ਨਹੀਂ।', natural: 'What a hectic day!' }] };
+  replies = [{ ...wrong, sentences: [{ ...wrong.sentences[0], why: 'गलत' }] }, { ...wrong, sentences: [] }, wrong];
+  const answer = globalThis.fetch;
+  globalThis.fetch = (url, options) => { models.push(url.match(/models\/(.*):/)[1]); return answer(url, options); };
+  const item = { type: 'word', text: 'hectic', result: { meanings: [meaning] } };
+  assert.deepEqual(await checkAnswer('key', item, 'busy', [{ use: 'hectic', sentence: 'I am hectic.' }]), wrong);
+  assert.equal(models.length, 3);
+});
+
+test('a text and a recording are read', async () => {
+  const mistake = { wrong: 'I go', right: 'I went', rule: 'Past tense', why: 'ਕੱਲ੍ਹ ਦੀ ਗੱਲ ਹੈ।' };
+  replies = [{ mistakes: [mistake], corrected: 'I went. ' }];
+  assert.deepEqual(await correctText('key', 'I go.'), { corrected: 'I went.', mistakes: [mistake] });
+  let sent;
+  globalThis.fetch = async (url, { body }) => { sent = JSON.parse(body); return reply({ text: 'yesterday I go' }); };
+  assert.equal(await hear('key', 'audio/webm', 'AAAA'), 'yesterday I go');
+  assert.deepEqual(sent.contents[0].parts, [{ inlineData: { mimeType: 'audio/webm', data: 'AAAA' } }]);
+  globalThis.fetch = async () => reply({ text: '' });
+  await assert.rejects(hear('key', 'audio/webm', 'AAAA'), { kind: 'notfound' });
 });

@@ -4,11 +4,12 @@ import * as db from './db.js';
 import { dayKey } from './dates.js';
 import { GRAMMAR_TOPICS } from './grammar.js';
 import { IDIOMS, TOPICS } from './idioms.js';
+import { afterAnswer, isDone, pickTest } from './picker.js';
 import { EMPTY_STREAK, answer, currentStreak, isDue, newCard, recordReviewDay } from './srs.js';
 import { WORDS } from './vocabulary.js';
 
 export const NOTE_KINDS = ['Tongue twister', 'Sentence', 'Idea', 'Other'];
-const state = { entries: new Map(), key: '', streak: EMPTY_STREAK, daily: { day: null, words: -1, idioms: -1 }, moreIdioms: [], moreWords: [] };
+const state = { entries: new Map(), key: '', streak: EMPTY_STREAK, daily: { day: null, words: -1, idioms: -1 }, moreIdioms: [], moreWords: [], tests: { count: 0, round: 1 } };
 
 // Words saved by the first version had one meaning, written straight in "result".
 function upgrade(entry) {
@@ -18,8 +19,8 @@ function upgrade(entry) {
 }
 
 export async function load() {
-  const [entries, key, streak, daily, moreIdioms, moreWords] = await Promise.all([
-    db.allEntries(), db.getSetting('geminiKey'), db.getSetting('streak'), db.getSetting('daily'), db.getSetting('moreIdioms'), db.getSetting('moreWords'),
+  const [entries, key, streak, daily, moreIdioms, moreWords, tests] = await Promise.all([
+    db.allEntries(), db.getSetting('geminiKey'), db.getSetting('streak'), db.getSetting('daily'), db.getSetting('moreIdioms'), db.getSetting('moreWords'), db.getSetting('tests'),
   ]);
   state.entries = new Map(entries.map((entry) => [entry.id, upgrade(entry)]));
   state.key = key ?? '';
@@ -27,6 +28,7 @@ export async function load() {
   state.daily = daily ?? state.daily;
   state.moreIdioms = moreIdioms ?? [];
   state.moreWords = moreWords ?? [];
+  state.tests = tests ?? state.tests;
 }
 
 export const normal = (text) => text.trim().toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').replace(/[.!?।]+$/, '');
@@ -112,6 +114,30 @@ export async function answerWord(id, knew) {
   return updateEntry(id, { card: answer(getEntry(id).card, knew, today) });
 }
 
+// Tests: words and idioms that were saved, and grammar rules that were opened.
+const testPool = () => entries().filter((entry) => entry.card || entry.type === 'rule');
+export function testProgress() {
+  const pool = testPool();
+  const { round } = state.tests;
+  return { round, total: pool.length, done: pool.filter((entry) => isDone(entry, round)).length };
+}
+
+export async function startTest() {
+  const { total, done } = testProgress();
+  const { count, round } = state.tests;
+  // When everything was right in this round, the next round begins.
+  state.tests = { count: count + 1, round: total && done === total ? round + 1 : round };
+  await db.setSetting('tests', state.tests);
+  return pickTest(testPool(), state.tests.count, state.tests.round);
+}
+export const recordTest = (id, right) => updateEntry(id, { test: afterAnswer(getEntry(id), right, state.tests.count, state.tests.round) });
+
+// A text the user wrote or spoke, with its corrections. It goes in History by itself.
+export async function addText(text, result) {
+  const entry = await addEntry({ type: 'text', text, result });
+  return updateEntry(entry.id, { result });
+}
+
 // Daily words and idioms: the ones that come with the app, then the ones Gemini adds at the end.
 export const PER_DAY = 5;
 export const dailyItems = (kind) => (kind === 'words' ? [...WORDS, ...state.moreWords] : [...IDIOMS, ...state.moreIdioms]);
@@ -141,7 +167,7 @@ export async function addDailyItems(kind, list) {
 }
 
 // Backup: everything except the Gemini key.
-export const exportData = () => JSON.stringify({ app: 'wordoo', version: 4, savedAt: new Date().toISOString(), entries: entries(), streak: state.streak, daily: state.daily, moreIdioms: state.moreIdioms, moreWords: state.moreWords });
+export const exportData = () => JSON.stringify({ app: 'wordoo', version: 5, savedAt: new Date().toISOString(), entries: entries(), streak: state.streak, daily: state.daily, moreIdioms: state.moreIdioms, moreWords: state.moreWords, tests: state.tests });
 
 const isText = (value) => typeof value === 'string';
 const isDay = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -155,10 +181,15 @@ const isIdiom = (i) => TOPICS.includes(i?.topic) && isText(i.text) && isResult(i
 const isRule = (r) => GRAMMAR_TOPICS.includes(r?.topic) && [r.summary, r.wrong, r.right].every(isText)
   && isList(r.parts, (p) => [p?.title, p?.punjabi, p?.example].every(isText));
 
+const isMistake = (m) => [m?.wrong, m?.right, m?.rule, m?.why].every(isText);
+const isTest = (t) => [t?.asked, t?.after, t?.need, t?.round].every((n) => Number.isInteger(n) && n >= 0);
+
 // Gives a clean entry, or null if something in it is broken.
 function readEntry(raw) {
   if (!raw || !isText(raw.id) || !isText(raw.text) || !Number.isFinite(raw.createdAt) || !raw.result) return null;
   const e = upgrade({ ...raw, starred: Boolean(raw.starred), seen: Array.isArray(raw.seen) ? raw.seen.filter(Number.isFinite) : [] });
+  if (e.test && !isTest(e.test)) delete e.test;
+  if (e.type === 'text') return isText(e.result.corrected) && isList(e.result.mistakes, isMistake) ? e : null;
   if (e.type === 'sentence') return ['natural', 'casual', 'polite'].every((k) => isText(e.result[k])) ? e : null;
   if (e.type === 'rule') return isRule(e.result) ? e : null;
   if (e.type === 'note') return NOTE_KINDS.includes(e.result.kind) ? e : null;
@@ -180,6 +211,10 @@ export async function importData(text) {
   if (isDay(s?.lastDay) && Number.isInteger(s.count) && s.days && s.lastDay > (state.streak.lastDay ?? '')) {
     state.streak = { count: s.count, lastDay: s.lastDay, days: s.days };
     await db.setSetting('streak', state.streak);
+  }
+  if (isTest({ asked: data.tests?.count, after: 0, need: 0, round: data.tests?.round }) && data.tests.round > 0 && data.tests.count > state.tests.count) {
+    state.tests = { count: data.tests.count, round: data.tests.round };
+    await db.setSetting('tests', state.tests);
   }
   const listOf = (value, check) => (Array.isArray(value) ? value.filter(check) : []);
   await addDailyItems('idioms', listOf(data.moreIdioms, isIdiom));

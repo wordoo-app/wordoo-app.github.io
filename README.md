@@ -10,6 +10,7 @@ Save the English words you hear, see them explained in Punjabi, and review them 
 - **Similar and Forms:** synonyms for each meaning, opposites, and the adjective, adverb, noun and verb
 - **Translate:** turn Punjabi or Hinglish into natural, casual and polite American English
 - **Vocabulary:** five everyday words a day, 100 built in, then more from Gemini
+- **Test yourself:** five mixed questions with your own sentences, or a whole text, written or spoken, corrected with reasons
 - **Idioms:** five a day, 60 built in, then more from Gemini
 - **Grammar:** 40 common rules explained in Punjabi, with search, and Gemini for the rest
 - **Notes:** a place for tongue twisters, sentences and ideas
